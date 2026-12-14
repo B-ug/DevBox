@@ -29,6 +29,10 @@ Windows 上的开发者工具箱。界面使用 [MyGo](https://mygo.egoist.dev) 
 - 黄金：查看现货报价和日收盘走势。重量可选克、盎司、千克，币种可选人民币、美元、欧元、英镑、日元、港币。走势按重量换算，币种保持美元。回看窗口为 1 个月、3 个月、6 个月、1 年、5 年
   - 重量、币种和回看窗口写入本机 `config.json`
   - 价格是参考价，来源 [xaus.com](https://xaus.com/api/)
+- 剪贴板：DevBox 运行期间记下系统剪贴板里新出现的文本、图像和文件路径。一次复制一条，最新用过的在最上面；相同内容不重复保留。点一条写回系统剪贴板，也可以单条删除。清空要再确认，且不清系统剪贴板里当前还能粘贴的那一份
+  - 可搜索文本和路径。图像在有搜索词时不出现。离开这个工具后搜索词清空
+  - 最多 200 条。文本超过 8 MiB、图像超过 32 MiB 的不收。文件只记路径，不另存一份
+  - 历史单独放在应用目录的 `clipboard.history`，用当前 Windows 用户加密，不写入 `config.json`。换电脑或重装系统后打不开，没有找回密码。带系统保密标记的内容（密码管理器常用）不进入历史
 
 ## 环境
 
@@ -63,13 +67,14 @@ go tool mygo keygen
 | --- | --- |
 | `main.go` | 程序入口 |
 | `internal/app` | 启动和主窗口 |
-| `internal/ui` | 界面布局，以及 JSON、Base64、时间戳、PDF、翻译、黄金操作 |
+| `internal/ui` | 界面布局，以及 JSON、Base64、时间戳、PDF、翻译、黄金、剪贴板操作 |
 | `internal/tools/json` | JSON 格式化、压缩、去转义和校验 |
 | `internal/tools/base64` | Base64 标准与 URL Safe 编解码 |
 | `internal/tools/datetime` | 时间戳与日期互转 |
 | `internal/tools/pdf` | 缩小 PDF 内嵌图片并写回 |
 | `internal/tools/translate` | 调用 OpenAI 兼容接口翻译文本 |
 | `internal/tools/gold` | 现货金价与日收盘走势 |
+| `internal/tools/clipboard` | 剪贴板历史：文本、图像和文件路径 |
 | `internal/model` | 应用状态和工具列表 |
 | `internal/config` | 读写 MyGo 应用目录里的 `config.json` |
 | `mygo.json` | 应用名称、标识和版本 |

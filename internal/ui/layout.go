@@ -69,6 +69,9 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	if editors != nil && editors.Gold != nil && a.Selection != model.ToolGold {
 		editors.Gold.Leave()
 	}
+	if editors != nil && editors.Clipboard != nil && a.Selection != model.ToolClipboard {
+		editors.Clipboard.Leave()
+	}
 	switch a.Selection {
 	case model.NavSettings:
 		settingsWorkspace(a, c, t)
@@ -117,6 +120,8 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 			tunnelWorkspace(a, editors, c)
 		case model.ToolGold:
 			goldWorkspace(a, editors, c)
+		case model.ToolClipboard:
+			clipboardWorkspace(a, editors, c)
 		default:
 			myui.Column(c).Grow(1).MinWidth(0).MinHeight(0)
 		}

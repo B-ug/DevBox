@@ -10,9 +10,10 @@ import (
 )
 
 // Editors holds one text editor per tool, plus the timestamp, PDF,
-// translation, quick-tunnel, and gold fields. JSON and Base64 each keep a
-// single buffer, and operations replace that text. Translation keeps plain
-// text boxes. The tunnel keeps its process for the life of the window.
+// translation, quick-tunnel, gold, and clipboard state. JSON and Base64
+// each keep a single buffer, and operations replace that text. Translation
+// keeps plain text boxes. The tunnel keeps its process for the life of the
+// window.
 type Editors struct {
 	JSON      *editor.State
 	Base64    *editor.State
@@ -21,6 +22,7 @@ type Editors struct {
 	Translate *TranslateState
 	Tunnel    *TunnelState
 	Gold      *GoldState
+	Clipboard *ClipboardState
 	window    *mygo.Window
 }
 
@@ -34,6 +36,7 @@ func NewEditors() *Editors {
 		Translate: newTranslateState(),
 		Tunnel:    newTunnelState(),
 		Gold:      newGoldState(),
+		Clipboard: newClipboardState(),
 	}
 }
 
@@ -45,13 +48,18 @@ func (e *Editors) Close() {
 	}
 	e.Tunnel.Stop(nil)
 	e.Gold.Leave()
+	e.Clipboard.Close()
 }
 
 // UseWindow is the window background work publishes into.
 // A nil window runs the work on the caller, which tests do.
 func (e *Editors) UseWindow(w *mygo.Window) {
-	if e != nil {
-		e.window = w
+	if e == nil {
+		return
+	}
+	e.window = w
+	if e.Clipboard != nil {
+		e.Clipboard.win = w
 	}
 }
 

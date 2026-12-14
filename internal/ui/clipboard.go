@@ -1,0 +1,395 @@
+package ui
+
+import (
+	"context"
+	"strings"
+	"sync"
+
+	"devbox/internal/model"
+	"devbox/internal/tools/clipboard"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
+	myui "github.com/egoist/mygo/ui"
+)
+
+// ClipboardState is the clipboard tool's history, search, and save status
+// for the life of the window.
+type ClipboardState struct {
+	mu         sync.Mutex
+	History    clipboard.History
+	Dir        string
+	Locked     bool
+	SaveFailed bool
+	saveGen    int
+	writeMu    sync.Mutex
+	epoch      int
+
+	Query          string
+	list           myui.ListState
+	confirmClear   bool
+	confirmReplace bool
+	images         map[string]myui.ImageSource
+
+	app     *model.App
+	win     *mygo.Window
+	stop    context.CancelFunc
+	started bool
+}
+
+func newClipboardState() *ClipboardState {
+	return &ClipboardState{}
+}
+
+// Load reads the history in dir. A file that cannot be opened stays on
+// disk and the tool starts from an empty history.
+func (st *ClipboardState) Load(dir string) {
+	if st == nil {
+		return
+	}
+	st.Dir = dir
+	h, err := clipboard.Load(dir)
+	if err != nil {
+		st.Locked = true
+		st.History = clipboard.History{}
+		return
+	}
+	st.History = h
+}
+
+// Attach remembers where background saves publish status.
+func (st *ClipboardState) Attach(a *model.App, win *mygo.Window) {
+	if st == nil {
+		return
+	}
+	st.app = a
+	if win != nil {
+		st.win = win
+	}
+}
+
+// Start watches the system clipboard until Close.
+func (st *ClipboardState) Start() {
+	if st == nil || st.started {
+		return
+	}
+	st.started = true
+	ctx, cancel := context.WithCancel(context.Background())
+	st.stop = cancel
+	startWatch(ctx, st.win, st)
+}
+
+// Close stops the clipboard watch.
+func (st *ClipboardState) Close() {
+	if st != nil && st.stop != nil {
+		st.stop()
+	}
+}
+
+// Leave drops the search when another tool is showing.
+func (st *ClipboardState) Leave() {
+	if st == nil {
+		return
+	}
+	st.Query = ""
+	st.confirmClear = false
+	st.confirmReplace = false
+}
+
+func (st *ClipboardState) noteCapture(win *mygo.Window, cap clipboard.Capture) {
+	st.mu.Lock()
+	changed := st.History.Ingest(cap)
+	locked := st.Locked
+	st.mu.Unlock()
+	if !changed {
+		return
+	}
+	if !locked {
+		st.persist()
+	}
+	if win != nil {
+		win.Update(func() {})
+	}
+}
+
+func (st *ClipboardState) epochNow() int {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.epoch
+}
+
+func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
+	st := editors.Clipboard
+	if st == nil {
+		st = newClipboardState()
+		editors.Clipboard = st
+	}
+	st.Attach(a, editors.window)
+	st.pruneImages()
+	t := c.Theme()
+	rows := st.visible()
+	var writeID, deleteID string
+	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(16, 24).Gap(12).Children(func() {
+		myui.Row(c).Gap(12).AlignItems(myui.Center).Children(func() {
+			myui.TextInput(c.Key("clipboard-search"), &st.Query).Placeholder("搜索文本或路径").Label("搜索").Grow(1).MinWidth(0)
+			if myui.Button(c, "清空").Shrink(0).Clicked() {
+				st.confirmClear = true
+			}
+		})
+		if st.Locked {
+			myui.Row(c).Gap(12).AlignItems(myui.Center).Children(func() {
+				myui.Text(c, "旧历史打不开。这次运行里的新记录还没写入。").Grow(1).MinWidth(0).TextColor(t.Danger)
+				if myui.Button(c, "丢掉旧历史").Shrink(0).Clicked() {
+					st.confirmReplace = true
+				}
+			})
+		}
+		if st.SaveFailed {
+			myui.Text(c, "剪贴板历史没保存成功").TextColor(t.Danger)
+		}
+		if len(rows) == 0 {
+			msg := "还没有记录"
+			if st.Query != "" {
+				msg = "没有匹配的记录"
+			}
+			myui.Text(c, msg).TextColor(t.TextMuted)
+		}
+		st.list.Key = func(i int) any {
+			if i < 0 || i >= len(rows) {
+				return i
+			}
+			return rows[i].ID
+		}
+		myui.List(c, &st.list, len(rows)).Grow(1).MinHeight(0).Rows(func(row myui.ListRow) {
+			rec := rows[row.Index]
+			myui.Row(row.Context).Gap(12).AlignItems(myui.Center).Padding(8, 4).Children(func() {
+				if rec.Kind != clipboard.KindImage {
+					myui.Text(row.Context, kindLabel(rec.Kind)).Shrink(0).TextColor(t.TextMuted)
+				}
+				if rec.Kind == clipboard.KindImage {
+					if src := st.picture(rec); src != nil {
+						myui.Image(row.Context, src).Height(48).Shrink(0)
+					}
+				}
+				if myui.Text(row.Context, preview(rec)).Grow(1).MinWidth(0).RowClicked() {
+					writeID = rec.ID
+				}
+				if myui.Button(row.Context, "删除").Shrink(0).Clicked() {
+					deleteID = rec.ID
+				}
+			})
+		})
+	})
+	if deleteID != "" {
+		st.remove(deleteID)
+	} else if writeID != "" {
+		st.writeBack(c.Services(), writeID)
+	}
+	switch myui.AlertDialog(c, &st.confirmClear, "清空剪贴板历史？", "系统剪贴板里当前的内容还在。", "取消", "确认清空") {
+	case 1:
+		st.clear()
+	}
+	switch myui.AlertDialog(c, &st.confirmReplace, "丢掉打不开的历史？", "打不开的那份会被这次运行里的记录替换。", "取消", "确认丢掉") {
+	case 1:
+		st.unlock()
+	}
+}
+
+func (st *ClipboardState) visible() []clipboard.Record {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.History.Visible(st.Query)
+}
+
+func (st *ClipboardState) writeBack(svc myui.Services, id string) {
+	st.mu.Lock()
+	rec, ok := st.History.ByID(id)
+	var raised bool
+	if ok {
+		st.epoch++
+		raised = st.History.Raise(id)
+	}
+	st.mu.Unlock()
+	if !ok {
+		return
+	}
+	if err := putClipboard(svc, rec); err != nil {
+		st.setStatus("失败", "没能写回系统剪贴板")
+		return
+	}
+	st.setStatus("已写回", "")
+	if raised {
+		st.persist()
+	}
+}
+
+func (st *ClipboardState) remove(id string) {
+	st.mu.Lock()
+	changed := st.History.Delete(id)
+	st.mu.Unlock()
+	if !changed {
+		return
+	}
+	delete(st.images, id)
+	st.setStatus("已删除", "")
+	st.persist()
+}
+
+func (st *ClipboardState) clear() {
+	st.mu.Lock()
+	changed := st.History.Clear()
+	st.mu.Unlock()
+	st.images = nil
+	if !changed {
+		return
+	}
+	st.setStatus("已清空", "")
+	st.persist()
+}
+
+func (st *ClipboardState) unlock() {
+	st.mu.Lock()
+	st.Locked = false
+	st.mu.Unlock()
+	st.persist()
+}
+
+func (st *ClipboardState) setStatus(status, err string) {
+	if st.app == nil {
+		return
+	}
+	st.app.Status = status
+	st.app.Error = err
+}
+
+func (st *ClipboardState) pruneImages() {
+	if len(st.images) == 0 {
+		return
+	}
+	st.mu.Lock()
+	live := make(map[string]struct{}, len(st.History.Records))
+	for _, rec := range st.History.Records {
+		live[rec.ID] = struct{}{}
+	}
+	st.mu.Unlock()
+	for id := range st.images {
+		if _, ok := live[id]; !ok {
+			delete(st.images, id)
+		}
+	}
+}
+
+func (st *ClipboardState) picture(rec clipboard.Record) myui.ImageSource {
+	if st.images == nil {
+		st.images = map[string]myui.ImageSource{}
+	}
+	if src, ok := st.images[rec.ID]; ok {
+		return src
+	}
+	src, err := myui.DecodeImage(rec.Image)
+	if err != nil {
+		return nil
+	}
+	st.images[rec.ID] = src
+	return src
+}
+
+func (st *ClipboardState) persist() {
+	st.mu.Lock()
+	if st.Locked || st.Dir == "" {
+		st.mu.Unlock()
+		return
+	}
+	st.saveGen++
+	gen := st.saveGen
+	snap := st.History.Clone()
+	dir := st.Dir
+	st.mu.Unlock()
+
+	go func() {
+		st.writeMu.Lock()
+		defer st.writeMu.Unlock()
+		st.mu.Lock()
+		latest := st.saveGen
+		st.mu.Unlock()
+		if gen != latest {
+			return
+		}
+		err := clipboard.Save(dir, snap)
+		done := func() {
+			st.mu.Lock()
+			defer st.mu.Unlock()
+			if gen != st.saveGen {
+				return
+			}
+			st.SaveFailed = err != nil
+			if st.app == nil {
+				return
+			}
+			if err != nil {
+				st.app.Status = "失败"
+				st.app.Error = "剪贴板历史没保存成功"
+				return
+			}
+			if st.app.Error == "剪贴板历史没保存成功" {
+				st.app.Error = ""
+				if st.app.Status == "失败" {
+					st.app.Status = model.StatusReady
+				}
+			}
+		}
+		if st.win != nil {
+			st.win.Update(done)
+		} else {
+			done()
+		}
+	}()
+}
+
+func putClipboard(svc myui.Services, rec clipboard.Record) error {
+	switch rec.Kind {
+	case clipboard.KindText:
+		svc.WriteClipboard(rec.Text)
+		return nil
+	case clipboard.KindImage:
+		svc.WriteClipboardData(transfer.New(transfer.NewItem(transfer.Bytes(transfer.PNG, rec.Image))))
+		return nil
+	case clipboard.KindFile:
+		data, err := transfer.FileData(rec.Paths...)
+		if err != nil {
+			return err
+		}
+		svc.WriteClipboardData(data)
+		return nil
+	default:
+		return clipboard.ErrLocked
+	}
+}
+
+func kindLabel(kind clipboard.Kind) string {
+	switch kind {
+	case clipboard.KindFile:
+		return "文件"
+	case clipboard.KindImage:
+		return "图像"
+	default:
+		return "文本"
+	}
+}
+
+func preview(rec clipboard.Record) string {
+	var text string
+	switch rec.Kind {
+	case clipboard.KindFile:
+		text = strings.Join(rec.Paths, "、")
+	case clipboard.KindImage:
+		text = "图像"
+	default:
+		text = strings.ReplaceAll(rec.Text, "\n", " ")
+	}
+	runes := []rune(text)
+	if len(runes) > 160 {
+		return string(runes[:160]) + "…"
+	}
+	return text
+}

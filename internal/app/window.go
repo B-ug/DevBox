@@ -17,10 +17,13 @@ const (
 
 func openWindow(a *model.App) {
 	editors := appui.NewEditors()
+	editors.Clipboard.Attach(a, nil)
+	editors.Clipboard.Load(a.ConfigDir)
 	w := mygo.NewWindow(windowOptions(ui.View(func(c *ui.Context) {
 		appui.Layout(a, editors, c)
 	})))
 	editors.UseWindow(w)
+	editors.Clipboard.Start()
 	w.OnClosed(func() { editors.Close() })
 }
 
