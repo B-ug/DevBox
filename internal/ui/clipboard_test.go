@@ -1,6 +1,10 @@
 package ui
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"path/filepath"
 	"testing"
 
@@ -113,6 +117,45 @@ func TestClipboardWritesFileAndImage(t *testing.T) {
 	if err != nil || string(got) != "\x01\x02\x03\x04" {
 		t.Fatalf("image %v %v", got, err)
 	}
+}
+
+func TestClipboardImageClickWritesBack(t *testing.T) {
+	a := model.New()
+	editors, tt := layoutTester(a, 1200, 800)
+	pngBytes := tinyPNG(t)
+	editors.Clipboard.History = clipboard.History{
+		NextID: 1,
+		Records: []clipboard.Record{
+			{ID: "1", Kind: clipboard.KindImage, Image: pngBytes},
+		},
+	}
+	if err := tt.Click("剪贴板"); err != nil {
+		t.Fatal(err)
+	}
+	label, ok := tt.Find("图像")
+	if !ok {
+		t.Fatal("missing kind label")
+	}
+	// Just to the right of the kind label, on the thumbnail.
+	tt.ClickAt(label.X+label.W+20, label.Y+label.H/2)
+	got, err := tt.ClipboardData().Read(transfer.PNG)
+	if err != nil || !bytes.Equal(got, pngBytes) {
+		t.Fatalf("image %d bytes, err %v", len(got), err)
+	}
+	if editors.Clipboard.History.Records[0].ID != "1" || a.Status != "已写回" {
+		t.Fatalf("history %+v status %s", editors.Clipboard.History.Records, a.Status)
+	}
+}
+
+func tinyPNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+	img.Set(0, 0, color.NRGBA{R: 255, A: 255})
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }
 
 func TestClipboardLockedHistoryNeedsConfirmation(t *testing.T) {

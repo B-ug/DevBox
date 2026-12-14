@@ -163,15 +163,25 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 		myui.List(c, &st.list, len(rows)).Grow(1).MinHeight(0).Rows(func(row myui.ListRow) {
 			rec := rows[row.Index]
 			myui.Row(row.Context).Gap(12).AlignItems(myui.Center).Padding(8, 4).Children(func() {
-				if rec.Kind != clipboard.KindImage {
-					myui.Text(row.Context, kindLabel(rec.Kind)).Shrink(0).TextColor(t.TextMuted)
+				kind := myui.Text(row.Context, kindLabel(rec.Kind)).Width(40).Shrink(0).TextColor(t.TextMuted)
+				if kind.RowClicked() {
+					writeID = rec.ID
 				}
-				if rec.Kind == clipboard.KindImage {
-					if src := st.picture(rec); src != nil {
-						myui.Image(row.Context, src).Height(48).Shrink(0)
+				content := myui.Row(row.Context).Grow(1).MinWidth(0).AlignItems(myui.Center).Children(func() {
+					if rec.Kind == clipboard.KindImage {
+						if src := st.picture(rec); src != nil {
+							image := myui.Image(row.Context, src).Height(48).Shrink(0)
+							if image.RowClicked() {
+								writeID = rec.ID
+							}
+						} else {
+							myui.Text(row.Context, "无法显示").TextColor(t.TextMuted)
+						}
+						return
 					}
-				}
-				if myui.Text(row.Context, preview(rec)).Grow(1).MinWidth(0).RowClicked() {
+					myui.Text(row.Context, preview(rec)).MinWidth(0)
+				})
+				if content.RowClicked() {
 					writeID = rec.ID
 				}
 				if myui.Button(row.Context, "删除").Shrink(0).Clicked() {
