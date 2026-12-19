@@ -27,6 +27,8 @@ type ClipboardState struct {
 
 	Query          string
 	list           myui.ListState
+	chosen         myui.Selection[string]
+	minimized      bool
 	confirmClear   bool
 	confirmReplace bool
 	images         map[string]myui.ImageSource
@@ -92,6 +94,7 @@ func (st *ClipboardState) Leave() {
 		return
 	}
 	st.Query = ""
+	st.chosen.Clear()
 	st.confirmClear = false
 	st.confirmReplace = false
 }
@@ -128,12 +131,19 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	st.pruneImages()
 	t := c.Theme()
 	rows := st.visible()
-	var writeID, deleteID string
+	picked := st.picked(rows)
+	var writeID, menuRow, act string
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(16, 24).Gap(12).Children(func() {
 		myui.Row(c).Gap(12).AlignItems(myui.Center).Children(func() {
 			myui.TextInput(c.Key("clipboard-search"), &st.Query).Placeholder("搜索文本或路径").Label("搜索").Grow(1).MinWidth(0)
 			if myui.Button(c, "清空").Shrink(0).Clicked() {
 				st.confirmClear = true
+			}
+			if myui.Button(c, "复制").Shrink(0).Disabled(len(picked) == 0).Clicked() {
+				act = "copy"
+			}
+			if myui.Button(c, "发送").Shrink(0).Disabled(len(picked) == 0).Clicked() {
+				act = "send"
 			}
 		})
 		if st.Locked {
@@ -162,38 +172,76 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 		}
 		myui.List(c, &st.list, len(rows)).Grow(1).MinHeight(0).Rows(func(row myui.ListRow) {
 			rec := rows[row.Index]
-			myui.Row(row.Context).Gap(12).AlignItems(myui.Center).Padding(8, 4).Children(func() {
-				kind := myui.Text(row.Context, kindLabel(rec.Kind)).Width(40).Shrink(0).TextColor(t.TextMuted)
-				if kind.RowClicked() {
-					writeID = rec.ID
+			id := rec.ID
+			line := myui.Row(row.Context).Grow(1).FillWidth().MinWidth(0).Gap(12).AlignItems(myui.Center).Padding(8, 4)
+			line.ContextMenu(func(m *myui.Menu) {
+				copied := m.Item("复制").Chosen()
+				sent := m.Item("发送").Chosen()
+				deleted := m.Item("删除").Chosen()
+				switch {
+				case copied:
+					act = "copy"
+				case sent:
+					act = "send"
+				case deleted:
+					act = "delete"
+				default:
+					menuRow = id
 				}
-				content := myui.Row(row.Context).Grow(1).MinWidth(0).AlignItems(myui.Center).Children(func() {
+			})
+			// OnClick runs after this build and asks for another pass, so the
+			// highlight is in the frame that handled the click. RowClicked
+			// changes the selection only after the row has already been drawn.
+			doubled := line.DoubleClicked()
+			if doubled {
+				writeID = id
+			}
+			line.OnClick(func() {
+				if doubled {
+					st.chosen.Add(id)
+					return
+				}
+				st.toggle(id)
+			})
+			on := st.chosen.Has(id)
+			line.Selected(on)
+			line.Children(func() {
+				kind := myui.Text(row.Context, kindLabel(rec.Kind)).Width(40).Shrink(0)
+				if !on {
+					kind.TextColor(t.TextMuted)
+				}
+				myui.Row(row.Context).Grow(1).MinWidth(0).AlignItems(myui.Center).Children(func() {
 					if rec.Kind == clipboard.KindImage {
 						if src := st.picture(rec); src != nil {
-							image := myui.Image(row.Context, src).Height(48).Shrink(0)
-							if image.RowClicked() {
-								writeID = rec.ID
-							}
+							myui.Image(row.Context, src).Height(48).Shrink(0)
 						} else {
-							myui.Text(row.Context, "无法显示").TextColor(t.TextMuted)
+							missing := myui.Text(row.Context, "无法显示")
+							if !on {
+								missing.TextColor(t.TextMuted)
+							}
 						}
 						return
 					}
 					myui.Text(row.Context, preview(rec)).MinWidth(0)
 				})
-				if content.RowClicked() {
-					writeID = rec.ID
-				}
-				if myui.Button(row.Context, "删除").Shrink(0).Clicked() {
-					deleteID = rec.ID
-				}
 			})
 		})
 	})
-	if deleteID != "" {
-		st.remove(deleteID)
-	} else if writeID != "" {
+	if menuRow != "" && !st.chosen.Has(menuRow) {
+		st.chosen.Clear()
+		st.chosen.Add(menuRow)
+	}
+	if writeID != "" {
+		st.chosen.Add(writeID)
 		st.writeBack(c.Services(), writeID)
+	}
+	switch act {
+	case "delete":
+		st.removePicked(picked)
+	case "copy":
+		st.apply(c.Services(), picked, false)
+	case "send":
+		st.apply(c.Services(), picked, true)
 	}
 	switch myui.AlertDialog(c, &st.confirmClear, "清空剪贴板历史？", "系统剪贴板里当前的内容还在。", "取消", "确认清空") {
 	case 1:
@@ -224,23 +272,94 @@ func (st *ClipboardState) writeBack(svc myui.Services, id string) {
 		return
 	}
 	if err := putClipboard(svc, rec); err != nil {
+		st.minimized = false
 		st.setStatus("失败", "没能写回系统剪贴板")
 		return
 	}
+	st.minimized = false
 	st.setStatus("已写回", "")
 	if raised {
 		st.persist()
 	}
 }
 
-func (st *ClipboardState) remove(id string) {
+func (st *ClipboardState) picked(rows []clipboard.Record) []clipboard.Record {
+	var out []clipboard.Record
+	for _, rec := range rows {
+		if st.chosen.Has(rec.ID) {
+			out = append(out, rec)
+		}
+	}
+	return out
+}
+
+func (st *ClipboardState) toggle(id string) {
+	if st.chosen.Has(id) {
+		st.chosen.Remove(id)
+		return
+	}
+	st.chosen.Add(id)
+}
+
+func (st *ClipboardState) apply(svc myui.Services, recs []clipboard.Record, send bool) {
+	rec, err := clipboard.Combine(recs)
+	if err != nil {
+		st.minimized = false
+		st.setStatus("失败", "不能一起复制")
+		return
+	}
+	ids := make([]string, len(recs))
+	for i, item := range recs {
+		ids[i] = item.ID
+	}
 	st.mu.Lock()
-	changed := st.History.Delete(id)
+	st.epoch++
+	raised := false
+	for i := len(ids) - 1; i >= 0; i-- {
+		if st.History.Raise(ids[i]) {
+			raised = true
+		}
+	}
+	st.mu.Unlock()
+	if err := putClipboard(svc, rec); err != nil {
+		st.minimized = false
+		st.setStatus("失败", "没能写回系统剪贴板")
+		return
+	}
+	if send {
+		st.minimized = true
+		if st.win != nil {
+			st.win.Minimize()
+		}
+		st.setStatus("已发送", "")
+	} else {
+		st.minimized = false
+		st.setStatus("已写回", "")
+	}
+	if raised {
+		st.persist()
+	}
+}
+
+func (st *ClipboardState) removePicked(recs []clipboard.Record) {
+	if len(recs) == 0 {
+		return
+	}
+	st.mu.Lock()
+	changed := false
+	for _, rec := range recs {
+		if st.History.Delete(rec.ID) {
+			changed = true
+		}
+	}
 	st.mu.Unlock()
 	if !changed {
 		return
 	}
-	delete(st.images, id)
+	for _, rec := range recs {
+		delete(st.images, rec.ID)
+		st.chosen.Remove(rec.ID)
+	}
 	st.setStatus("已删除", "")
 	st.persist()
 }
@@ -250,6 +369,7 @@ func (st *ClipboardState) clear() {
 	changed := st.History.Clear()
 	st.mu.Unlock()
 	st.images = nil
+	st.chosen.Clear()
 	if !changed {
 		return
 	}

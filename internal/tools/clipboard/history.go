@@ -4,10 +4,14 @@ package clipboard
 
 import (
 	"bytes"
+	"errors"
 	"path/filepath"
 	"strings"
 	"unicode"
 )
+
+// ErrCombine is returned when records cannot be written as one clipboard value.
+var ErrCombine = errors.New("clipboard: cannot combine records")
 
 const (
 	// MaxRecords is how many records a history keeps. A new record past
@@ -145,6 +149,42 @@ func (h *History) Clear() bool {
 	}
 	h.Records = nil
 	return true
+}
+
+// Combine merges records, in the order given, into one clipboard value.
+// One record is returned as that kind. Text joins with newlines. File
+// paths append in order. More than one image, or mixed kinds, cannot.
+func Combine(recs []Record) (Record, error) {
+	if len(recs) == 0 {
+		return Record{}, ErrCombine
+	}
+	kind := recs[0].Kind
+	for _, rec := range recs[1:] {
+		if rec.Kind != kind {
+			return Record{}, ErrCombine
+		}
+	}
+	switch kind {
+	case KindText:
+		parts := make([]string, len(recs))
+		for i, rec := range recs {
+			parts[i] = rec.Text
+		}
+		return Record{Kind: KindText, Text: strings.Join(parts, "\n")}, nil
+	case KindFile:
+		var paths []string
+		for _, rec := range recs {
+			paths = append(paths, rec.Paths...)
+		}
+		return Record{Kind: KindFile, Paths: paths}, nil
+	case KindImage:
+		if len(recs) > 1 {
+			return Record{}, ErrCombine
+		}
+		return recs[0], nil
+	default:
+		return Record{}, ErrCombine
+	}
 }
 
 // ByID returns the record.

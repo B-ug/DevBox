@@ -1,6 +1,7 @@
 package clipboard
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -154,5 +155,40 @@ func TestDeleteClearAndRaise(t *testing.T) {
 	}
 	if !h.Clear() || len(h.Records) != 0 || h.Clear() {
 		t.Fatal("clear")
+	}
+}
+
+func TestCombineTextFilesAndRejectsMixed(t *testing.T) {
+	one := filepath.Join("dir", "a")
+	two := filepath.Join("dir", "b")
+	three := filepath.Join("dir", "c")
+	text, err := Combine([]Record{
+		{Kind: KindText, Text: "beta"},
+		{Kind: KindText, Text: "alpha"},
+	})
+	if err != nil || text.Kind != KindText || text.Text != "beta\nalpha" {
+		t.Fatalf("text %+v %v", text, err)
+	}
+	files, err := Combine([]Record{
+		{Kind: KindFile, Paths: []string{one, two}},
+		{Kind: KindFile, Paths: []string{three}},
+	})
+	if err != nil || files.Kind != KindFile || len(files.Paths) != 3 || files.Paths[0] != one || files.Paths[1] != two || files.Paths[2] != three {
+		t.Fatalf("files %+v %v", files, err)
+	}
+	image, err := Combine([]Record{{ID: "1", Kind: KindImage, Image: []byte{1}}})
+	if err != nil || image.ID != "1" || len(image.Image) != 1 {
+		t.Fatalf("image %+v %v", image, err)
+	}
+	for _, recs := range [][]Record{
+		nil,
+		{{Kind: KindImage, Image: []byte{1}}, {Kind: KindImage, Image: []byte{2}}},
+		{{Kind: KindText, Text: "a"}, {Kind: KindImage, Image: []byte{1}}},
+		{{Kind: KindText, Text: "a"}, {Kind: KindFile, Paths: []string{one}}},
+		{{Kind: "other"}},
+	} {
+		if _, err := Combine(recs); !errors.Is(err, ErrCombine) {
+			t.Fatalf("combine %+v err %v", recs, err)
+		}
 	}
 }
