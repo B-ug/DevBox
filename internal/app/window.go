@@ -15,7 +15,7 @@ const (
 	windowMinHeight = 600
 )
 
-func openWindow(a *model.App) {
+func openWindow(a *model.App) *mygo.Window {
 	editors := appui.NewEditors()
 	editors.Clipboard.Attach(a, nil)
 	editors.Clipboard.Load(a.ConfigDir)
@@ -25,6 +25,7 @@ func openWindow(a *model.App) {
 	editors.UseWindow(w)
 	editors.Clipboard.Start()
 	w.OnClosed(func() { editors.Close() })
+	return w
 }
 
 func windowOptions(content mygo.Content) mygo.WindowOptions {

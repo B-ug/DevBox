@@ -135,6 +135,30 @@ func TestUseConfigGold(t *testing.T) {
 	}
 }
 
+func TestUseConfigKeepInTray(t *testing.T) {
+	dir := t.TempDir()
+	a := model.New()
+	if err := useConfigDir(a, dir); err != nil || !a.KeepInTray {
+		t.Fatalf("missing file: err %v keep %v", err, a.KeepInTray)
+	}
+
+	if err := config.Save(dir, config.File{QuitOnClose: true}); err != nil {
+		t.Fatal(err)
+	}
+	a = model.New()
+	if err := useConfigDir(a, dir); err != nil || a.KeepInTray {
+		t.Fatalf("quit on close: err %v keep %v", err, a.KeepInTray)
+	}
+
+	if err := config.Save(dir, config.File{Theme: model.ThemeLight}); err != nil {
+		t.Fatal(err)
+	}
+	a = model.New()
+	if err := useConfigDir(a, dir); err != nil || !a.KeepInTray {
+		t.Fatalf("old file: err %v keep %v", err, a.KeepInTray)
+	}
+}
+
 func TestUseConfigLists(t *testing.T) {
 	dir := t.TempDir()
 	err := config.Save(dir, config.File{

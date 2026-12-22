@@ -135,6 +135,30 @@ func TestSettingsPage(t *testing.T) {
 	}
 }
 
+func TestKeepInTraySetting(t *testing.T) {
+	a := model.New()
+	a.ConfigDir = t.TempDir()
+	_, tt := layoutTester(a, 1200, 800)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+
+	for _, keep := range []bool{false, true} {
+		if err := tt.Click("关闭窗口后保留右下角图标"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		file, err := config.Load(a.ConfigDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.KeepInTray != keep || file.QuitOnClose == keep {
+			t.Fatalf("keep %v app %v file %+v", keep, a.KeepInTray, file)
+		}
+	}
+}
+
 func TestAboutPage(t *testing.T) {
 	mygo.App.SetVersion("0.1.0")
 	a := model.New()

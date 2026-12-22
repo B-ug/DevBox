@@ -41,6 +41,9 @@ type App struct {
 	Tunnel Tunnel
 	// Gold is the gold tool's weight, currency, and lookback.
 	Gold Gold
+	// KeepInTray hides the main window to the notification area when it is
+	// closed, instead of quitting.
+	KeepInTray bool
 }
 
 // New returns the initial state: JSON selected, dark theme, idle status.
@@ -50,6 +53,7 @@ func New() *App {
 		Selection:   ToolJSON,
 		ShownTool:   ToolJSON,
 		Status:      StatusReady,
+		KeepInTray:  true,
 	}
 	a.SetTheme(ThemeDark)
 	a.Translate.ApplyDefaults()

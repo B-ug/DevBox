@@ -64,5 +64,6 @@ func useConfigDir(a *model.App, dir string) error {
 		Cloudflared: file.Tunnel.Cloudflared,
 	})
 	a.UseGold(file.Gold.Weight, file.Gold.Currency, file.Gold.Window)
+	a.KeepInTray = !file.QuitOnClose
 	return nil
 }

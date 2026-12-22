@@ -27,6 +27,7 @@ func persist(a *model.App) {
 			Currency: model.GoldCurrencyCode(a.Gold.Currency),
 			Window:   model.GoldWindowCode(a.Gold.Window),
 		},
+		QuitOnClose: !a.KeepInTray,
 	}); err != nil {
 		a.Status = "失败"
 		a.Error = "设置未能保存"

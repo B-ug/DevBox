@@ -21,6 +21,9 @@ type File struct {
 	Translate Translate `json:"translate,omitempty"`
 	Tunnel    Tunnel    `json:"tunnel,omitempty"`
 	Gold      Gold      `json:"gold,omitempty"`
+	// QuitOnClose quits when the main window is closed. The default, false,
+	// keeps DevBox in the notification area.
+	QuitOnClose bool `json:"quitOnClose,omitempty"`
 }
 
 // Translate is the translation tool's saved model settings. Empty fields

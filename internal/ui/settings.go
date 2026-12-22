@@ -10,7 +10,7 @@ func settingsWorkspace(a *model.App, c *myui.Context, t *myui.Theme) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
 		myui.Column(c).Shrink(0).Padding(20, 24, 12).Gap(4).Children(func() {
 			myui.Text(c, "设置").FontSize(22).Bold()
-			myui.Text(c, "外观与翻译").TextColor(t.TextMuted)
+			myui.Text(c, "外观、窗口与翻译").TextColor(t.TextMuted)
 		})
 		myui.Divider(c)
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
@@ -19,6 +19,10 @@ func settingsWorkspace(a *model.App, c *myui.Context, t *myui.Theme) {
 				if themeChoice(a, c) {
 					a.SetTheme(a.Theme)
 					ApplyTheme(a)
+					persist(a)
+				}
+				myui.Text(c, "窗口").FontSize(16).Bold()
+				if myui.Checkbox(c.Key("keep-in-tray"), &a.KeepInTray, "关闭窗口后保留右下角图标").Changed() {
 					persist(a)
 				}
 				myui.Text(c, "翻译").FontSize(16).Bold()
