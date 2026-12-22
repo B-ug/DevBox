@@ -159,6 +159,23 @@ func TestUseConfigKeepInTray(t *testing.T) {
 	}
 }
 
+func TestUseConfigHotkey(t *testing.T) {
+	dir := t.TempDir()
+	for _, test := range []struct{ saved, want string }{
+		{"", model.HotkeyAltShiftSpace},
+		{model.HotkeyOff, model.HotkeyOff},
+		{model.HotkeyCtrlAltSpace, model.HotkeyCtrlAltSpace},
+	} {
+		if err := config.Save(dir, config.File{Hotkey: test.saved}); err != nil {
+			t.Fatal(err)
+		}
+		a := model.New()
+		if err := useConfigDir(a, dir); err != nil || a.Hotkey != test.want {
+			t.Fatalf("saved %q: err %v hotkey %q", test.saved, err, a.Hotkey)
+		}
+	}
+}
+
 func TestUseConfigLists(t *testing.T) {
 	dir := t.TempDir()
 	err := config.Save(dir, config.File{

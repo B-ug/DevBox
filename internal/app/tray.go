@@ -16,8 +16,9 @@ var trayIcon []byte
 
 // addTray puts DevBox in the notification area and, while the user asks for
 // it, hides the main window instead of closing it. Without an icon the window
-// closes as usual, so the app cannot become unreachable.
-func addTray(a *model.App, w *mygo.Window) {
+// closes as usual, so the app cannot become unreachable. It reports whether
+// the icon exists.
+func addTray(a *model.App, w *mygo.Window) bool {
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		ID:      "main",
 		Icon:    trayIcon,
@@ -30,7 +31,7 @@ func addTray(a *model.App, w *mygo.Window) {
 	})
 	if err != nil {
 		log.Printf("托盘图标: %v", err)
-		return
+		return false
 	}
 	tray.OnClick(func() { showWindow(w) })
 
@@ -46,10 +47,11 @@ func addTray(a *model.App, w *mygo.Window) {
 			w.Hide()
 		}
 	})
+	return true
 }
 
 // showWindow brings the main window back from the tray or the taskbar.
-func showWindow(w *mygo.Window) {
+func showWindow(w summonable) {
 	w.Show()
 	if w.IsMinimized() {
 		w.Restore()

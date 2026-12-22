@@ -6,7 +6,7 @@ import (
 	myui "github.com/egoist/mygo/ui"
 )
 
-func settingsWorkspace(a *model.App, c *myui.Context, t *myui.Theme) {
+func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
 		myui.Column(c).Shrink(0).Padding(20, 24, 12).Gap(4).Children(func() {
 			myui.Text(c, "设置").FontSize(22).Bold()
@@ -24,6 +24,15 @@ func settingsWorkspace(a *model.App, c *myui.Context, t *myui.Theme) {
 				myui.Text(c, "窗口").FontSize(16).Bold()
 				if myui.Checkbox(c.Key("keep-in-tray"), &a.KeepInTray, "关闭窗口后保留右下角图标").Changed() {
 					persist(a)
+				}
+				myui.Text(c, "呼出快捷键").FontSize(16).Bold()
+				if hotkeyChoice(a, c) {
+					persist(a)
+					ApplyHotkey(a, editors)
+				}
+				myui.Text(c, "在任何程序里按下即呼出 DevBox 并搜索工具，窗口在最前面时再按一次隐藏。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
+				if a.HotkeyError != "" {
+					myui.Text(c, a.HotkeyError).FontSize(12).TextColor(t.Danger).MinWidth(0)
 				}
 				myui.Text(c, "翻译").FontSize(16).Bold()
 				translateModelSettings(a, c, t)
@@ -60,6 +69,22 @@ func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
 			a.Elapsed = ""
 		}
 	}
+}
+
+func hotkeyChoice(a *model.App, c *myui.Context) bool {
+	changed := false
+	myui.RadioGroup(c.Key("hotkey"), func() {
+		for _, hotkey := range model.Hotkeys() {
+			label := hotkey
+			if hotkey == model.HotkeyOff {
+				label = "不使用"
+			}
+			if myui.Radio(c.Key("hotkey-"+hotkey), &a.Hotkey, hotkey, label).Changed() {
+				changed = true
+			}
+		}
+	}).Label("呼出快捷键")
+	return changed
 }
 
 func themeChoice(a *model.App, c *myui.Context) bool {

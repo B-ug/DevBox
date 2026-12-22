@@ -24,6 +24,9 @@ type File struct {
 	// QuitOnClose quits when the main window is closed. The default, false,
 	// keeps DevBox in the notification area.
 	QuitOnClose bool `json:"quitOnClose,omitempty"`
+	// Hotkey is the system-wide shortcut that summons the window, or "off".
+	// Empty means the default.
+	Hotkey string `json:"hotkey,omitempty"`
 }
 
 // Translate is the translation tool's saved model settings. Empty fields

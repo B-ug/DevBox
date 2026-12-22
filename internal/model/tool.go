@@ -1,5 +1,7 @@
 package model
 
+import "strings"
+
 const (
 	ToolJSON      = "json"
 	ToolBase64    = "base64"
@@ -31,6 +33,22 @@ func Tools() []Tool {
 		{ID: ToolGold, Name: "黄金", Summary: "查看现货金价和历史走势"},
 		{ID: ToolClipboard, Name: "剪贴板", Summary: "保留文本、图像和文件的复制历史"},
 	}
+}
+
+// SearchTools returns the tools matching query, ignoring case. Matches in the
+// name or id come before matches in the summary. A blank query matches all.
+func SearchTools(query string) []Tool {
+	query = strings.ToLower(strings.TrimSpace(query))
+	var named, described []Tool
+	for _, tool := range Tools() {
+		switch {
+		case strings.Contains(strings.ToLower(tool.Name), query) || strings.Contains(tool.ID, query):
+			named = append(named, tool)
+		case strings.Contains(strings.ToLower(tool.Summary), query):
+			described = append(described, tool)
+		}
+	}
+	return append(named, described...)
 }
 
 // Lookup returns the tool with id.

@@ -44,6 +44,10 @@ type App struct {
 	// KeepInTray hides the main window to the notification area when it is
 	// closed, instead of quitting.
 	KeepInTray bool
+	// Hotkey is one of Hotkeys. HotkeyError is why the system refused it,
+	// and is empty while it works.
+	Hotkey      string
+	HotkeyError string
 }
 
 // New returns the initial state: JSON selected, dark theme, idle status.
@@ -54,6 +58,7 @@ func New() *App {
 		ShownTool:   ToolJSON,
 		Status:      StatusReady,
 		KeepInTray:  true,
+		Hotkey:      HotkeyAltShiftSpace,
 	}
 	a.SetTheme(ThemeDark)
 	a.Translate.ApplyDefaults()

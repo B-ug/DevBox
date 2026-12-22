@@ -28,6 +28,7 @@ func persist(a *model.App) {
 			Window:   model.GoldWindowCode(a.Gold.Window),
 		},
 		QuitOnClose: !a.KeepInTray,
+		Hotkey:      a.Hotkey,
 	}); err != nil {
 		a.Status = "失败"
 		a.Error = "设置未能保存"

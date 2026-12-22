@@ -24,9 +24,28 @@ func Run() error {
 	useConfig(a)
 	mygo.Theme.SetSource(appui.ThemeSource(a))
 	mygo.App.WhenReady(func() {
-		w := openWindow(a)
-		addTray(a, w)
+		w, editors := openWindow(a)
+		addHotkey(a, w, editors, addTray(a, w))
 		mygo.App.OnSecondInstance(func([]string, string) { showWindow(w) })
 	})
 	return mygo.App.Run()
+}
+
+// addHotkey registers the system-wide shortcut that shows the window with the
+// search panel open, or puts the window away when it is already in front.
+func addHotkey(a *model.App, w *mygo.Window, editors *appui.Editors, hasTray bool) {
+	h := &hotkey{
+		register:   mygo.GlobalShortcut.Register,
+		unregister: mygo.GlobalShortcut.Unregister,
+		press: func() {
+			if toggle(w, hasTray) {
+				w.Update(editors.OpenPalette)
+			} else {
+				w.Update(editors.ClosePalette)
+			}
+		},
+	}
+	editors.SetHotkey = h.set
+	appui.ApplyHotkey(a, editors)
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { mygo.GlobalShortcut.UnregisterAll() })
 }

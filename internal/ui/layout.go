@@ -20,6 +20,7 @@ func Layout(a *model.App, editors *Editors, c *myui.Context) {
 		myui.Divider(c)
 		statusbar(a, c)
 	})
+	palette(a, &editors.palette, c)
 }
 
 // syncNavigation applies the sidebar choice. Settings and About keep the
@@ -74,7 +75,7 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	}
 	switch a.Selection {
 	case model.NavSettings:
-		settingsWorkspace(a, c, t)
+		settingsWorkspace(a, editors, c, t)
 		return
 	case model.NavAbout:
 		aboutWorkspace(c, t)

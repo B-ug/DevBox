@@ -24,6 +24,10 @@ type Editors struct {
 	Gold      *GoldState
 	Clipboard *ClipboardState
 	window    *mygo.Window
+	palette   paletteState
+	// SetHotkey registers a system-wide shortcut in place of the previous
+	// one. It is nil without an application, as in tests.
+	SetHotkey func(hotkey string) error
 }
 
 // NewEditors prepares the editors the main window keeps for its lifetime.

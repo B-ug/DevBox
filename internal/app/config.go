@@ -65,5 +65,6 @@ func useConfigDir(a *model.App, dir string) error {
 	})
 	a.UseGold(file.Gold.Weight, file.Gold.Currency, file.Gold.Window)
 	a.KeepInTray = !file.QuitOnClose
+	a.Hotkey = model.NormalizeHotkey(file.Hotkey)
 	return nil
 }
