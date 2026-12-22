@@ -11,6 +11,8 @@ import (
 
 	"devbox/internal/config"
 	"devbox/internal/model"
+
+	myui "github.com/egoist/mygo/ui"
 )
 
 func TestTranslatePage(t *testing.T) {
@@ -71,6 +73,135 @@ func TestTranslateEmptyDoesNotRequest(t *testing.T) {
 	}
 	if !tt.HasText("错误：请输入要翻译的文本") {
 		t.Fatalf("texts %q", tt.Texts())
+	}
+}
+
+func TestTranslateTypesThenTranslates(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		body, _ := io.ReadAll(r.Body)
+		var sent struct {
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		if json.Unmarshal(body, &sent) != nil || len(sent.Messages) != 2 || sent.Messages[1].Content != "你好" {
+			t.Errorf("body %s", body)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"hello"}}]}`)
+	}))
+	defer server.Close()
+
+	a := model.New()
+	a.Translate.BaseURL = server.URL
+	a.Translate.APIKey = "sk-test"
+	a.Translate.Model = "demo"
+	a.Translate.Target = "English"
+	editors, tt := layoutTester(a, 1200, 1800)
+	if err := tt.Click("翻译"); err != nil {
+		t.Fatal(err)
+	}
+	clickTranslateSource(t, tt)
+	tt.Type("你好")
+	tt.Frame()
+	if calls != 0 || editors.Translate.Result != "" {
+		t.Fatalf("translated before idle: calls %d result %q source %q", calls, editors.Translate.Result, editors.Translate.Source)
+	}
+	tt.Advance(translateDelay)
+	if calls != 1 || editors.Translate.Running || editors.Translate.Result != "hello" || a.Status != "已翻译" || a.Error != "" {
+		t.Fatalf("calls %d running %v result %q status %s error %s source %q", calls, editors.Translate.Running, editors.Translate.Result, a.Status, a.Error, editors.Translate.Source)
+	}
+
+	a.Translate.Target = "日本語"
+	tt.Frame()
+	if calls != 2 || editors.Translate.Result != "hello" || a.Status != "已翻译" {
+		t.Fatalf("target change calls %d result %q status %s", calls, editors.Translate.Result, a.Status)
+	}
+}
+
+func TestTranslateTypingResetsIdleWait(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"hello"}}]}`)
+	}))
+	defer server.Close()
+
+	a := model.New()
+	a.Translate.BaseURL = server.URL
+	a.Translate.APIKey = "sk-test"
+	a.Translate.Model = "demo"
+	editors, tt := layoutTester(a, 1200, 1800)
+	if err := tt.Click("翻译"); err != nil {
+		t.Fatal(err)
+	}
+	clickTranslateSource(t, tt)
+	tt.Type("你")
+	tt.Frame()
+	tt.Advance(translateDelay / 2)
+	tt.Type("好")
+	tt.Frame()
+	tt.Advance(translateDelay / 2)
+	if calls != 0 || editors.Translate.Source != "你好" {
+		t.Fatalf("calls %d source %q", calls, editors.Translate.Source)
+	}
+	tt.Advance(translateDelay / 2)
+	if calls != 1 || editors.Translate.Result != "hello" {
+		t.Fatalf("calls %d result %q", calls, editors.Translate.Result)
+	}
+}
+
+func TestTranslateFillThenTranslates(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"hello"}}]}`)
+	}))
+	defer server.Close()
+
+	a := model.New()
+	a.Translate.BaseURL = server.URL
+	a.Translate.APIKey = "sk-test"
+	a.Translate.Model = "demo"
+	editors, tt := layoutTester(a, 1200, 1800)
+	editors.Receive(a, model.ToolTranslate, "你好")
+	tt.Frame()
+	if calls != 0 || editors.Translate.Source != "你好" || editors.Translate.Result != "" {
+		t.Fatalf("calls %d source %q result %q", calls, editors.Translate.Source, editors.Translate.Result)
+	}
+	tt.Advance(translateDelay)
+	if calls != 1 || editors.Translate.Result != "hello" || a.Status != "已翻译" {
+		t.Fatalf("calls %d result %q status %s", calls, editors.Translate.Result, a.Status)
+	}
+}
+
+func TestTranslateClearingSourceDoesNotRequest(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+	}))
+	defer server.Close()
+
+	a := model.New()
+	a.Translate.BaseURL = server.URL
+	a.Translate.APIKey = "sk-test"
+	editors, tt := layoutTester(a, 1200, 1800)
+	if err := tt.Click("翻译"); err != nil {
+		t.Fatal(err)
+	}
+	editors.Translate.Source = "你好"
+	editors.Translate.Result = "hello"
+	tt.Frame()
+	if err := tt.Click("清空原文"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(translateDelay)
+	if calls != 0 || editors.Translate.Source != "" || editors.Translate.Result != "" || a.Error != "" {
+		t.Fatalf("calls %d source %q result %q error %s status %s", calls, editors.Translate.Source, editors.Translate.Result, a.Error, a.Status)
 	}
 }
 
@@ -183,4 +314,15 @@ func TestTranslateIgnoresStaleResult(t *testing.T) {
 	if s.Running || s.Result != "hello" || a.Status != model.StatusReady {
 		t.Fatalf("running %v result %q status %s", s.Running, s.Result, a.Status)
 	}
+}
+
+func clickTranslateSource(t *testing.T, tt *myui.Tester) {
+	t.Helper()
+	for _, box := range tt.AccessAll() {
+		if box.Name == "原文" && box.Placeholder == "要翻译的文本..." {
+			tt.ClickAt(box.Bounds.X+box.Bounds.W/2, box.Bounds.Y+box.Bounds.H/2)
+			return
+		}
+	}
+	t.Fatal("missing source field")
 }

@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"devbox/internal/model"
@@ -15,6 +16,7 @@ import (
 
 const (
 	translateTimeout = 60 * time.Second
+	translateDelay   = 500 * time.Millisecond
 	translateBoxMin  = 120
 	translateBoxMax  = 240
 )
@@ -26,6 +28,11 @@ type TranslateState struct {
 	Running    bool
 	generation int
 	cancel     context.CancelFunc
+	// watchSource and watchTarget are the last source and language the
+	// page acted on. due is when a pause in typing should start a request.
+	watchSource string
+	watchTarget string
+	due         time.Time
 }
 
 func newTranslateState() *TranslateState {
@@ -35,13 +42,24 @@ func newTranslateState() *TranslateState {
 // replaceSource starts over with a new text, dropping the old translation and
 // any request still in flight.
 func (s *TranslateState) replaceSource(text string) {
+	s.stop()
+	s.due = time.Time{}
+	s.watchSource = ""
+	s.Source, s.Result = text, ""
+}
+
+// stop drops the request in flight so a later result cannot overwrite a
+// newer source.
+func (s *TranslateState) stop() {
+	if s == nil {
+		return
+	}
 	if s.cancel != nil {
 		s.cancel()
 		s.cancel = nil
 	}
 	s.generation++
 	s.Running = false
-	s.Source, s.Result = text, ""
 }
 
 func translateWorkspace(a *model.App, editors *Editors, c *myui.Context) {
@@ -74,7 +92,45 @@ func translateWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 				translateField(c, t, "translate-result", "译文", "翻译结果...", &s.Result)
 			})
 		})
+		prepareTranslate(a, s, editors.window, c)
 	})
+}
+
+// prepareTranslate starts a request after the source has been idle, and
+// starts one at once when the target language changes. Empty source
+// cancels the wait and clears the result.
+func prepareTranslate(a *model.App, s *TranslateState, win *mygo.Window, c *myui.Context) {
+	if s == nil {
+		return
+	}
+	now := c.Now()
+	source, target := s.Source, a.Translate.Target
+	sourceChanged := source != s.watchSource
+	targetChanged := target != s.watchTarget
+	if sourceChanged || targetChanged {
+		s.watchSource, s.watchTarget = source, target
+		if strings.TrimSpace(source) == "" {
+			s.stop()
+			s.due = time.Time{}
+			s.Result = ""
+			return
+		}
+		s.stop()
+		if targetChanged && !sourceChanged {
+			s.due = now
+		} else {
+			s.due = now.Add(translateDelay)
+		}
+	}
+	if s.due.IsZero() {
+		return
+	}
+	if now.Before(s.due) {
+		c.After(s.due.Sub(now))
+		return
+	}
+	s.due = time.Time{}
+	startTranslate(a, s, win)
 }
 
 func translateField(c *myui.Context, t *myui.Theme, id, caption, placeholder string, value *string) {
@@ -101,7 +157,10 @@ func copyTranslate(a *model.App, s *TranslateState, c *myui.Context) {
 
 func clearTranslate(a *model.App, s *TranslateState) {
 	if s != nil {
-		s.Source = ""
+		s.stop()
+		s.due = time.Time{}
+		s.Source, s.Result = "", ""
+		s.watchSource = ""
 	}
 	a.Status = "已清空"
 	a.Error = ""
@@ -112,6 +171,8 @@ func startTranslate(a *model.App, s *TranslateState, win *mygo.Window) {
 	if s == nil {
 		return
 	}
+	s.due = time.Time{}
+	s.watchSource, s.watchTarget = s.Source, a.Translate.Target
 	text := s.Source
 	settings := translate.Settings{
 		BaseURL: a.Translate.BaseURL,
