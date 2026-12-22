@@ -1,10 +1,8 @@
 package ui
 
 import (
-	"errors"
 	"testing"
 
-	"devbox/internal/config"
 	"devbox/internal/model"
 
 	myui "github.com/egoist/mygo/ui"
@@ -80,49 +78,5 @@ func TestPaletteClickAndEscape(t *testing.T) {
 	tt.Frame()
 	if editors.palette.open || a.CurrentTool != model.ToolGold || a.Selection != model.ToolGold {
 		t.Fatalf("open %v selection %s tool %s", editors.palette.open, a.Selection, a.CurrentTool)
-	}
-}
-
-func TestHotkeySetting(t *testing.T) {
-	a := model.New()
-	a.ConfigDir = t.TempDir()
-	editors, tt := layoutTester(a, 1200, 800)
-	var applied []string
-	editors.SetHotkey = func(hotkey string) error {
-		applied = append(applied, hotkey)
-		if hotkey == model.HotkeyAltSpace {
-			return errors.New("taken")
-		}
-		return nil
-	}
-	if err := tt.Click("设置"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-
-	for _, test := range []struct {
-		label, hotkey string
-		failed        bool
-	}{
-		{"Alt+Space", model.HotkeyAltSpace, true},
-		{"不使用", model.HotkeyOff, false},
-	} {
-		if err := tt.Click(test.label); err != nil {
-			t.Fatal(err)
-		}
-		tt.Frame()
-		file, err := config.Load(a.ConfigDir)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if a.Hotkey != test.hotkey || file.Hotkey != test.hotkey || (a.HotkeyError != "") != test.failed {
-			t.Fatalf("%s: hotkey %s file %s error %q", test.label, a.Hotkey, file.Hotkey, a.HotkeyError)
-		}
-		if test.failed && !tt.HasText(a.HotkeyError) {
-			t.Fatalf("error not shown: %q", tt.Texts())
-		}
-	}
-	if len(applied) != 2 {
-		t.Fatalf("applied %q", applied)
 	}
 }

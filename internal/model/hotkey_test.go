@@ -7,9 +7,18 @@ import (
 
 func TestNormalizeHotkey(t *testing.T) {
 	for in, want := range map[string]string{
-		"":             HotkeyAltShiftSpace,
-		"Ctrl+Q":       HotkeyAltShiftSpace,
-		HotkeyAltSpace: HotkeyAltSpace,
+		"":             HotkeyDefault,
+		"Ctrl+Q":       "Ctrl+Q",
+		"Shift+Alt+D":  "Alt+Shift+D",
+		"Win+`":        "Win+`",
+		"F8":           "F8",
+		"Shift+F8":     "Shift+F8",
+		"Q":            HotkeyDefault,
+		"Shift+Q":      HotkeyDefault,
+		"F":            HotkeyDefault,
+		"Ctrl+Escape":  HotkeyDefault,
+		"Hyper+Q":      HotkeyDefault,
+		"Ctrl+":        HotkeyDefault,
 		HotkeyOff:      HotkeyOff,
 	} {
 		if got := NormalizeHotkey(in); got != want {

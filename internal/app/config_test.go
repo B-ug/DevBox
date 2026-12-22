@@ -162,9 +162,9 @@ func TestUseConfigKeepInTray(t *testing.T) {
 func TestUseConfigHotkey(t *testing.T) {
 	dir := t.TempDir()
 	for _, test := range []struct{ saved, want string }{
-		{"", model.HotkeyAltShiftSpace},
+		{"", model.HotkeyDefault},
 		{model.HotkeyOff, model.HotkeyOff},
-		{model.HotkeyCtrlAltSpace, model.HotkeyCtrlAltSpace},
+		{"Ctrl+Shift+D", "Ctrl+Shift+D"},
 	} {
 		if err := config.Save(dir, config.File{Hotkey: test.saved}); err != nil {
 			t.Fatal(err)

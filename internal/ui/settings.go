@@ -26,14 +26,7 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 					persist(a)
 				}
 				myui.Text(c, "呼出快捷键").FontSize(16).Bold()
-				if hotkeyChoice(a, c) {
-					persist(a)
-					ApplyHotkey(a, editors)
-				}
-				myui.Text(c, "在任何程序里按下即呼出 DevBox 并搜索工具，窗口在最前面时再按一次隐藏。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
-				if a.HotkeyError != "" {
-					myui.Text(c, a.HotkeyError).FontSize(12).TextColor(t.Danger).MinWidth(0)
-				}
+				hotkeySetting(a, editors, c, t)
 				myui.Text(c, "翻译").FontSize(16).Bold()
 				translateModelSettings(a, c, t)
 			})
@@ -69,22 +62,6 @@ func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
 			a.Elapsed = ""
 		}
 	}
-}
-
-func hotkeyChoice(a *model.App, c *myui.Context) bool {
-	changed := false
-	myui.RadioGroup(c.Key("hotkey"), func() {
-		for _, hotkey := range model.Hotkeys() {
-			label := hotkey
-			if hotkey == model.HotkeyOff {
-				label = "不使用"
-			}
-			if myui.Radio(c.Key("hotkey-"+hotkey), &a.Hotkey, hotkey, label).Changed() {
-				changed = true
-			}
-		}
-	}).Label("呼出快捷键")
-	return changed
 }
 
 func themeChoice(a *model.App, c *myui.Context) bool {

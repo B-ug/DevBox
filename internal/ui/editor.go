@@ -25,6 +25,7 @@ type Editors struct {
 	Clipboard *ClipboardState
 	window    *mygo.Window
 	palette   paletteState
+	recorder  hotkeyRecorder
 	// SetHotkey registers a system-wide shortcut in place of the previous
 	// one. It is nil without an application, as in tests.
 	SetHotkey func(hotkey string) error

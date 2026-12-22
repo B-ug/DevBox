@@ -44,8 +44,8 @@ type App struct {
 	// KeepInTray hides the main window to the notification area when it is
 	// closed, instead of quitting.
 	KeepInTray bool
-	// Hotkey is one of Hotkeys. HotkeyError is why the system refused it,
-	// and is empty while it works.
+	// Hotkey is the system-wide shortcut, or HotkeyOff. HotkeyError is why
+	// the system refused the last one tried, and is empty while all is well.
 	Hotkey      string
 	HotkeyError string
 }
@@ -58,7 +58,7 @@ func New() *App {
 		ShownTool:   ToolJSON,
 		Status:      StatusReady,
 		KeepInTray:  true,
-		Hotkey:      HotkeyAltShiftSpace,
+		Hotkey:      HotkeyDefault,
 	}
 	a.SetTheme(ThemeDark)
 	a.Translate.ApplyDefaults()

@@ -73,6 +73,9 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	if editors != nil && editors.Clipboard != nil && a.Selection != model.ToolClipboard {
 		editors.Clipboard.Leave()
 	}
+	if editors != nil && a.Selection != model.NavSettings {
+		editors.stopRecording(a)
+	}
 	switch a.Selection {
 	case model.NavSettings:
 		settingsWorkspace(a, editors, c, t)

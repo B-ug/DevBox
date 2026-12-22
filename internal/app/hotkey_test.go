@@ -14,7 +14,7 @@ func TestHotkeySet(t *testing.T) {
 	h := &hotkey{
 		register: func(acc string, _ func()) error {
 			calls = append(calls, "+"+acc)
-			if acc == model.HotkeyAltSpace {
+			if acc == "Alt+Space" {
 				return refuse
 			}
 			return nil
@@ -26,10 +26,10 @@ func TestHotkeySet(t *testing.T) {
 		err  error
 		want []string
 	}{
-		{model.HotkeyAltShiftSpace, nil, []string{"+Alt+Shift+Space"}},
-		{model.HotkeyAltShiftSpace, nil, nil},
-		{model.HotkeyAltSpace, refuse, []string{"-Alt+Shift+Space", "+Alt+Space"}},
-		{model.HotkeyCtrlAltSpace, nil, []string{"+Ctrl+Alt+Space"}},
+		{model.HotkeyDefault, nil, []string{"+Alt+Shift+Space"}},
+		{model.HotkeyDefault, nil, nil},
+		{"Alt+Space", refuse, []string{"-Alt+Shift+Space", "+Alt+Space"}},
+		{"Ctrl+Alt+Space", nil, []string{"+Ctrl+Alt+Space"}},
 		{model.HotkeyOff, nil, []string{"-Ctrl+Alt+Space"}},
 	} {
 		calls = nil
