@@ -11,12 +11,16 @@ import (
 func TestHotkeySet(t *testing.T) {
 	var calls []string
 	refuse := errors.New("taken")
-	h := &hotkey{
-		register: func(acc string, _ func()) error {
+	var pressed []int
+	handlers := map[string]func(){}
+	h := &hotkeys{
+		press: func(slot int) { pressed = append(pressed, slot) },
+		register: func(acc string, fn func()) error {
 			calls = append(calls, "+"+acc)
 			if acc == "Alt+Space" {
 				return refuse
 			}
+			handlers[acc] = fn
 			return nil
 		},
 		unregister: func(acc string) { calls = append(calls, "-"+acc) },
@@ -33,8 +37,40 @@ func TestHotkeySet(t *testing.T) {
 		{model.HotkeyOff, nil, []string{"-Ctrl+Alt+Space"}},
 	} {
 		calls = nil
-		if err := h.set(step.acc); !errors.Is(err, step.err) || !slices.Equal(calls, step.want) {
+		if err := h.set(model.SummonSlot, step.acc); !errors.Is(err, step.err) || !slices.Equal(calls, step.want) {
 			t.Fatalf("set %s: err %v calls %q", step.acc, err, calls)
+		}
+	}
+
+	// Slots are independent, and each press names its own.
+	calls = nil
+	if err := errors.Join(h.set(model.SummonSlot, "Ctrl+A"), h.set(2, "Ctrl+B"), h.set(2, model.HotkeyOff), h.set(3, "Ctrl+C")); err != nil {
+		t.Fatal(err)
+	}
+	handlers["Ctrl+C"]()
+	handlers["Ctrl+A"]()
+	if !slices.Equal(calls, []string{"+Ctrl+A", "+Ctrl+B", "-Ctrl+B", "+Ctrl+C"}) || !slices.Equal(pressed, []int{3, model.SummonSlot}) {
+		t.Fatalf("calls %q pressed %v", calls, pressed)
+	}
+}
+
+func TestOpenTool(t *testing.T) {
+	front := fakeWindow{visible: true, focused: true}
+	for _, test := range []struct {
+		name    string
+		window  fakeWindow
+		showing bool
+		open    bool
+		want    fakeWindow
+	}{
+		{"hidden comes forward", fakeWindow{}, false, true, front},
+		{"front switches tool", front, false, true, front},
+		{"front with the tool hides", front, true, false, fakeWindow{}},
+		{"behind with the tool comes forward", fakeWindow{visible: true}, true, false, front},
+	} {
+		w := test.window
+		if open := openTool(&w, true, test.showing); open != test.open || w != test.want {
+			t.Fatalf("%s: open %v window %+v", test.name, open, w)
 		}
 	}
 }

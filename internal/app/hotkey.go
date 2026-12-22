@@ -2,31 +2,35 @@ package app
 
 import "devbox/internal/model"
 
-// hotkey holds the one system-wide shortcut that summons the window.
-type hotkey struct {
-	press      func()
+// hotkeys holds the system-wide shortcuts, one per slot.
+type hotkeys struct {
+	press      func(slot int)
 	register   func(string, func()) error
 	unregister func(string)
-	current    string
+	current    map[int]string
 }
 
-// set replaces the registered shortcut. model.HotkeyOff registers nothing,
-// and a refused shortcut leaves none registered.
-func (h *hotkey) set(acc string) error {
-	if acc == h.current {
+// set replaces the shortcut registered in slot. model.HotkeyOff registers
+// nothing, and a refused shortcut leaves the slot empty.
+func (h *hotkeys) set(slot int, acc string) error {
+	current := h.current[slot]
+	if acc == current {
 		return nil
 	}
-	if h.current != "" {
-		h.unregister(h.current)
-		h.current = ""
+	if current != "" {
+		h.unregister(current)
+		delete(h.current, slot)
 	}
 	if acc == model.HotkeyOff {
 		return nil
 	}
-	if err := h.register(acc, h.press); err != nil {
+	if err := h.register(acc, func() { h.press(slot) }); err != nil {
 		return err
 	}
-	h.current = acc
+	if h.current == nil {
+		h.current = map[int]string{}
+	}
+	h.current[slot] = acc
 	return nil
 }
 
@@ -52,6 +56,17 @@ func toggle(w summonable, hasTray bool) (shown bool) {
 		} else {
 			w.Minimize()
 		}
+		return false
+	}
+	showWindow(w)
+	return true
+}
+
+// openTool handles a tool's shortcut and reports whether to switch to that
+// tool. A window already showing it is treated as by toggle.
+func openTool(w summonable, hasTray, showing bool) (open bool) {
+	if showing {
+		toggle(w, hasTray)
 		return false
 	}
 	showWindow(w)

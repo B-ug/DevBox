@@ -31,6 +31,17 @@ func (e *Editors) ClosePalette() {
 	e.palette.open = false
 }
 
+// Showing reports whether tool is on screen with nothing over it.
+func (e *Editors) Showing(a *model.App, tool string) bool {
+	return !e.palette.open && a.Selection == tool
+}
+
+// ShowTool switches to tool, closing the search panel.
+func (e *Editors) ShowTool(a *model.App, tool string) {
+	e.ClosePalette()
+	a.Selection = tool
+}
+
 // palette draws the search panel over the window. Up and Down choose, Enter
 // or a click opens the tool, and Escape or a click outside closes it.
 func palette(a *model.App, s *paletteState, c *myui.Context) {

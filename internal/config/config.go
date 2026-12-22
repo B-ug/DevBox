@@ -27,6 +27,16 @@ type File struct {
 	// Hotkey is the system-wide shortcut that summons the window, or "off".
 	// Empty means the default.
 	Hotkey string `json:"hotkey,omitempty"`
+	// ToolHotkeys are the system-wide shortcuts that open a tool.
+	ToolHotkeys []ToolHotkey `json:"toolHotkeys,omitempty"`
+}
+
+// ToolHotkey is one tool's saved shortcut. Hotkey is "off" for a row that
+// has no combination yet.
+type ToolHotkey struct {
+	Tool     string `json:"tool"`
+	Hotkey   string `json:"hotkey"`
+	AutoCopy bool   `json:"autoCopy,omitempty"`
 }
 
 // Translate is the translation tool's saved model settings. Empty fields

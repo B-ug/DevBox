@@ -27,6 +27,9 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 				}
 				myui.Text(c, "呼出快捷键").FontSize(16).Bold()
 				hotkeySetting(a, editors, c, t)
+				myui.Text(c, "工具快捷键").FontSize(16).Bold()
+				toolHotkeySettings(a, editors, c, t)
+				editors.trackRecording(a, c)
 				myui.Text(c, "翻译").FontSize(16).Bold()
 				translateModelSettings(a, c, t)
 			})

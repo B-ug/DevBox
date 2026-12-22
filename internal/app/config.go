@@ -66,5 +66,10 @@ func useConfigDir(a *model.App, dir string) error {
 	a.UseGold(file.Gold.Weight, file.Gold.Currency, file.Gold.Window)
 	a.KeepInTray = !file.QuitOnClose
 	a.Hotkey = model.NormalizeHotkey(file.Hotkey)
+	var toolHotkeys []model.ToolHotkey
+	for _, row := range file.ToolHotkeys {
+		toolHotkeys = append(toolHotkeys, model.ToolHotkey{Tool: row.Tool, Hotkey: row.Hotkey, AutoCopy: row.AutoCopy})
+	}
+	a.UseToolHotkeys(toolHotkeys)
 	return nil
 }

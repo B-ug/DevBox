@@ -32,6 +32,18 @@ func newTranslateState() *TranslateState {
 	return &TranslateState{}
 }
 
+// replaceSource starts over with a new text, dropping the old translation and
+// any request still in flight.
+func (s *TranslateState) replaceSource(text string) {
+	if s.cancel != nil {
+		s.cancel()
+		s.cancel = nil
+	}
+	s.generation++
+	s.Running = false
+	s.Source, s.Result = text, ""
+}
+
 func translateWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	s := editors.Translate
 	t := c.Theme()

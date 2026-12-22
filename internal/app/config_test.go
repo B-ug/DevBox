@@ -159,6 +159,29 @@ func TestUseConfigKeepInTray(t *testing.T) {
 	}
 }
 
+func TestUseConfigToolHotkeys(t *testing.T) {
+	dir := t.TempDir()
+	saved := []config.ToolHotkey{
+		{Tool: model.ToolTranslate, Hotkey: "Ctrl+T"},
+		{Tool: "gone", Hotkey: "Ctrl+G"},
+		{Tool: model.ToolClipboard, Hotkey: "Q"},
+	}
+	if err := config.Save(dir, config.File{ToolHotkeys: saved}); err != nil {
+		t.Fatal(err)
+	}
+	a := model.New()
+	if err := useConfigDir(a, dir); err != nil {
+		t.Fatal(err)
+	}
+	want := []model.ToolHotkey{
+		{Slot: 1, Tool: model.ToolTranslate, Hotkey: "Ctrl+T"},
+		{Slot: 2, Tool: model.ToolClipboard, Hotkey: model.HotkeyOff},
+	}
+	if !slices.Equal(a.ToolHotkeys, want) {
+		t.Fatalf("rows %+v", a.ToolHotkeys)
+	}
+}
+
 func TestUseConfigHotkey(t *testing.T) {
 	dir := t.TempDir()
 	for _, test := range []struct{ saved, want string }{

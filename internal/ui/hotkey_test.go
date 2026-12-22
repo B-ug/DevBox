@@ -19,7 +19,10 @@ func recorderTester(t *testing.T) (a *model.App, editors *Editors, tt *myui.Test
 	editors, tt = layoutTester(a, 1200, 800)
 	registered = new(string)
 	*registered = a.Hotkey
-	editors.SetHotkey = func(hotkey string) error {
+	editors.SetHotkey = func(slot int, hotkey string) error {
+		if slot != model.SummonSlot {
+			return nil
+		}
 		if hotkey == "Alt+Q" {
 			*registered = model.HotkeyOff
 			return errors.New("taken")
@@ -118,6 +121,109 @@ func TestRecordHotkeyCancel(t *testing.T) {
 		if editors.recorder.active || a.Hotkey != model.HotkeyDefault || *registered != model.HotkeyDefault {
 			t.Fatalf("%s: active %v hotkey %s registered %s", name, editors.recorder.active, a.Hotkey, *registered)
 		}
+	}
+}
+
+func TestToolHotkeys(t *testing.T) {
+	a := model.New()
+	a.ConfigDir = t.TempDir()
+	editors, tt := layoutTester(a, 1200, 800)
+	registered := map[int]string{}
+	editors.SetHotkey = func(slot int, hotkey string) error {
+		if hotkey == model.HotkeyOff {
+			delete(registered, slot)
+		} else {
+			registered[slot] = hotkey
+		}
+		return nil
+	}
+	ApplyHotkeys(a, editors)
+	click := func(label string) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		tt.Frame()
+	}
+	saved := func() []config.ToolHotkey {
+		t.Helper()
+		file, err := config.Load(a.ConfigDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return file.ToolHotkeys
+	}
+	click("设置")
+
+	click("新增")
+	if len(a.ToolHotkeys) != 1 || a.ToolHotkeys[0].Tool != model.ToolJSON || !tt.HasText("未设置") {
+		t.Fatalf("rows %+v texts %q", a.ToolHotkeys, tt.Texts())
+	}
+	slot := a.ToolHotkeys[0].Slot
+
+	// The summon shortcut is released while recording, and cannot be taken.
+	click("未设置")
+	if len(registered) != 0 {
+		t.Fatalf("registered while recording %v", registered)
+	}
+	tt.Key(myui.Alt|myui.Shift, myui.KeySpace)
+	tt.Frame()
+	if a.ToolHotkeys[0].Hotkey != model.HotkeyOff || registered[model.SummonSlot] != model.HotkeyDefault || !tt.HasText("Alt+Shift+Space 已用作呼出快捷键，请换一个") {
+		t.Fatalf("rows %+v registered %v", a.ToolHotkeys, registered)
+	}
+
+	click("未设置")
+	tt.Key(myui.Ctrl, myui.KeyT)
+	tt.Frame()
+	if registered[slot] != "Ctrl+T" || registered[model.SummonSlot] != model.HotkeyDefault || a.ToolHotkeys[0].Error != "" {
+		t.Fatalf("rows %+v registered %v", a.ToolHotkeys, registered)
+	}
+
+	click("自动复制")
+	if rows := saved(); len(rows) != 1 || !rows[0].AutoCopy {
+		t.Fatalf("saved %+v", rows)
+	}
+
+	click("目标工具")
+	tt.Key(0, myui.KeyDown)
+	tt.Key(0, myui.KeyEnter)
+	tt.Frame()
+	tt.Frame()
+	if rows := saved(); len(rows) != 1 || rows[0] != (config.ToolHotkey{Tool: model.ToolBase64, Hotkey: "Ctrl+T", AutoCopy: true}) {
+		t.Fatalf("saved %+v", rows)
+	}
+
+	// A tool with nothing to fill cannot have auto copy.
+	click("目标工具")
+	tt.Key(0, myui.KeyDown)
+	tt.Key(0, myui.KeyDown)
+	tt.Key(0, myui.KeyEnter)
+	tt.Frame()
+	tt.Frame()
+	click("自动复制")
+	if rows := saved(); len(rows) != 1 || rows[0].Tool != model.ToolPDF || rows[0].AutoCopy {
+		t.Fatalf("saved %+v", rows)
+	}
+
+	click("删除")
+	if len(a.ToolHotkeys) != 0 || len(saved()) != 0 || len(registered) != 1 {
+		t.Fatalf("rows %+v saved %+v registered %v", a.ToolHotkeys, saved(), registered)
+	}
+}
+
+func TestShowTool(t *testing.T) {
+	a := model.New()
+	editors, tt := layoutTester(a, 1200, 800)
+	editors.OpenPalette()
+	tt.Frame()
+	if editors.Showing(a, model.ToolJSON) {
+		t.Fatal("a tool under the search panel counts as showing")
+	}
+	editors.ShowTool(a, model.ToolTranslate)
+	tt.Frame()
+	if a.CurrentTool != model.ToolTranslate || !editors.Showing(a, model.ToolTranslate) {
+		t.Fatalf("tool %s selection %s", a.CurrentTool, a.Selection)
 	}
 }
 

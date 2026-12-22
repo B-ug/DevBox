@@ -6,6 +6,10 @@ import (
 )
 
 func persist(a *model.App) {
+	var toolHotkeys []config.ToolHotkey
+	for _, row := range a.ToolHotkeys {
+		toolHotkeys = append(toolHotkeys, config.ToolHotkey{Tool: row.Tool, Hotkey: row.Hotkey, AutoCopy: row.AutoCopy})
+	}
 	if err := config.Save(a.ConfigDir, config.File{
 		Theme:     a.Theme,
 		Recent:    a.Recent,
@@ -29,6 +33,7 @@ func persist(a *model.App) {
 		},
 		QuitOnClose: !a.KeepInTray,
 		Hotkey:      a.Hotkey,
+		ToolHotkeys: toolHotkeys,
 	}); err != nil {
 		a.Status = "失败"
 		a.Error = "设置未能保存"

@@ -48,6 +48,10 @@ type App struct {
 	// the system refused the last one tried, and is empty while all is well.
 	Hotkey      string
 	HotkeyError string
+	// ToolHotkeys are the system-wide shortcuts that open a tool. lastSlot
+	// is the highest slot handed to one.
+	ToolHotkeys []ToolHotkey
+	lastSlot    int
 }
 
 // New returns the initial state: JSON selected, dark theme, idle status.
