@@ -23,12 +23,15 @@ func TestLayout(t *testing.T) {
 
 	for _, text := range []string{
 		"工具导航", "工具", "JSON", "Base64", "时间戳", "PDF", "翻译", "快速隧道",
-		"最近使用", "收藏工具", "格式化、压缩与校验",
+		"格式化、压缩与校验",
 		"状态：就绪", "耗时：—", "设置", "关于", "应用",
 	} {
 		if !tt.HasText(text) {
 			t.Fatalf("missing %q in %q", text, tt.Texts())
 		}
+	}
+	if tt.HasText("最近使用") || tt.HasText("收藏工具") {
+		t.Fatalf("empty lists still shown: %q", tt.Texts())
 	}
 	if tt.HasText("浅色") || tt.HasText("系统") {
 		t.Fatalf("theme switch still on the main page: %q", tt.Texts())
@@ -275,7 +278,7 @@ func TestRecentAndFavorites(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Equal(a.Recent, []string{model.ToolBase64}) || countExact(tt, "Base64") < 3 {
+	if !slices.Equal(a.Recent, []string{model.ToolBase64}) || countExact(tt, "Base64") < 3 || !tt.HasText("最近使用") {
 		t.Fatalf("recent %v texts %q", a.Recent, tt.Texts())
 	}
 
@@ -283,7 +286,7 @@ func TestRecentAndFavorites(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Equal(a.Favorites, []string{model.ToolBase64}) || countExact(tt, "取消收藏") != 1 {
+	if !slices.Equal(a.Favorites, []string{model.ToolBase64}) || countExact(tt, "取消收藏") != 1 || !tt.HasText("收藏工具") {
 		t.Fatalf("favorites %v texts %q", a.Favorites, tt.Texts())
 	}
 	file, err := config.Load(a.ConfigDir)
@@ -295,14 +298,19 @@ func TestRecentAndFavorites(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if len(a.Favorites) != 0 || countExact(tt, "收藏") != 1 || countExact(tt, "取消收藏") != 0 {
+	if len(a.Favorites) != 0 || countExact(tt, "收藏") != 1 || countExact(tt, "取消收藏") != 0 || tt.HasText("收藏工具") {
 		t.Fatalf("favorites %v texts %q", a.Favorites, tt.Texts())
 	}
 
+	a.Recent = []string{model.ToolJSON, model.ToolBase64}
 	a.Selection = model.RecentID(model.ToolJSON)
 	tt.Frame()
-	if a.Selection != model.ToolJSON || a.CurrentTool != model.ToolJSON || !slices.Equal(a.Recent, []string{model.ToolJSON, model.ToolBase64}) {
+	if a.Selection != model.RecentID(model.ToolJSON) || a.CurrentTool != model.ToolJSON || !slices.Equal(a.Recent, []string{model.ToolJSON, model.ToolBase64}) {
 		t.Fatalf("selection %s tool %s recent %v", a.Selection, a.CurrentTool, a.Recent)
+	}
+	editors, _ := layoutTester(a, 1200, 800)
+	if !editors.Showing(a, model.ToolJSON) {
+		t.Fatal("recent shortcut should still count as showing the tool")
 	}
 }
 
@@ -335,6 +343,32 @@ func TestLayoutAtMinimumSize(t *testing.T) {
 		if !tt.HasText(text) {
 			t.Fatalf("missing %q at 900x600 in %q", text, tt.Texts())
 		}
+	}
+}
+
+func TestSidebarAppPagesStayVisible(t *testing.T) {
+	a := model.New()
+	a.Recent = []string{
+		model.ToolWeather, model.ToolClipboard, model.ToolGold, model.ToolPDF, model.ToolTimestamp,
+	}
+	a.Favorites = []string{model.ToolJSON, model.ToolTranslate, model.ToolClipboard}
+	_, tt := layoutTester(a, 900, 600)
+	for _, label := range []string{"设置", "关于"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("%q missing in %q", label, tt.Texts())
+		}
+		if r.Y < 0 || r.Y+r.H > 600 {
+			t.Fatalf("%q at %+v outside 900x600", label, r)
+		}
+	}
+	recent, ok := tt.Find("最近使用")
+	if !ok || recent.Y < 0 || recent.Y+recent.H > 600 {
+		t.Fatalf("最近使用 at %+v ok=%v", recent, ok)
+	}
+	fav, ok := tt.Find("收藏工具")
+	if !ok || fav.Y < 0 || fav.Y+fav.H > 600 {
+		t.Fatalf("收藏工具 at %+v ok=%v", fav, ok)
 	}
 }
 

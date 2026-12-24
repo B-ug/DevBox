@@ -33,7 +33,7 @@ func (e *Editors) ClosePalette() {
 
 // Showing reports whether tool is on screen with nothing over it.
 func (e *Editors) Showing(a *model.App, tool string) bool {
-	return !e.palette.open && a.Selection == tool
+	return !e.palette.open && !isAppPage(a.Selection) && model.ToolOf(a.Selection) == tool
 }
 
 // ShowTool switches to tool, closing the search panel.

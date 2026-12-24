@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"slices"
+	"strings"
+
 	"devbox/internal/model"
 
 	myui "github.com/egoist/mygo/ui"
@@ -39,7 +42,9 @@ func syncNavigation(a *model.App) {
 		a.Selection = a.CurrentTool
 	}
 	id := model.ToolOf(a.Selection)
-	a.Selection = id
+	if !shortcutListed(a, a.Selection) {
+		a.Selection = id
+	}
 	if a.CurrentTool == id && a.ShownTool == id {
 		return
 	}
@@ -63,15 +68,33 @@ func isAppPage(selection string) bool {
 	return selection == model.NavSettings || selection == model.NavAbout
 }
 
+// shortcutListed reports whether a recent or favorite sidebar id is still
+// in that list. Catalog ids and app pages stay listed.
+func shortcutListed(a *model.App, selection string) bool {
+	id := model.ToolOf(selection)
+	switch {
+	case strings.HasPrefix(selection, model.RecentPrefix):
+		return slices.Contains(a.Recent, id)
+	case strings.HasPrefix(selection, model.FavoritePrefix):
+		return slices.Contains(a.Favorites, id)
+	default:
+		return true
+	}
+}
+
 func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	syncNavigation(a)
-	if editors != nil && editors.Gold != nil && a.Selection != model.ToolGold {
+	viewing := ""
+	if !isAppPage(a.Selection) {
+		viewing = a.CurrentTool
+	}
+	if editors != nil && editors.Gold != nil && viewing != model.ToolGold {
 		editors.Gold.Leave()
 	}
-	if editors != nil && editors.Clipboard != nil && a.Selection != model.ToolClipboard {
+	if editors != nil && editors.Clipboard != nil && viewing != model.ToolClipboard {
 		editors.Clipboard.Leave()
 	}
-	if editors != nil && editors.Weather != nil && a.Selection != model.ToolWeather {
+	if editors != nil && editors.Weather != nil && viewing != model.ToolWeather {
 		editors.Weather.Leave()
 	}
 	if editors != nil && a.Selection != model.NavSettings {

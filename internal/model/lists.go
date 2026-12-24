@@ -6,13 +6,14 @@ import (
 )
 
 const (
-	// RecentPrefix marks a sidebar shortcut into Recent. The selection is
-	// resolved back to the tool id so the catalog entry stays the choice.
+	// RecentPrefix marks a sidebar shortcut into Recent. The selection keeps
+	// this prefix so the shortcut stays highlighted.
 	RecentPrefix = "recent:"
-	// FavoritePrefix marks a sidebar shortcut into Favorites.
+	// FavoritePrefix marks a sidebar shortcut into Favorites. The selection
+	// keeps this prefix so the shortcut stays highlighted.
 	FavoritePrefix = "favorite:"
 	// MaxRecent is how many tools the recent list keeps.
-	MaxRecent = 8
+	MaxRecent = 5
 )
 
 // RecentID is the sidebar id of a recent shortcut for tool id.

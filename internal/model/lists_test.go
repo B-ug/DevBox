@@ -22,6 +22,14 @@ func TestRemember(t *testing.T) {
 	if !slices.Equal(a.Recent, []string{ToolBase64, ToolTimestamp, ToolJSON}) {
 		t.Fatalf("recent %v", a.Recent)
 	}
+	for _, id := range []string{ToolPDF, ToolTranslate, ToolTunnel, ToolGold} {
+		if !a.Remember(id) {
+			t.Fatalf("remember %s", id)
+		}
+	}
+	if !slices.Equal(a.Recent, []string{ToolGold, ToolTunnel, ToolTranslate, ToolPDF, ToolBase64}) {
+		t.Fatalf("trimmed recent %v", a.Recent)
+	}
 }
 
 func TestKeepToolsLimit(t *testing.T) {
