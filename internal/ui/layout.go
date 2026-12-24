@@ -73,6 +73,9 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	if editors != nil && editors.Clipboard != nil && a.Selection != model.ToolClipboard {
 		editors.Clipboard.Leave()
 	}
+	if editors != nil && editors.Weather != nil && a.Selection != model.ToolWeather {
+		editors.Weather.Leave()
+	}
 	if editors != nil && a.Selection != model.NavSettings {
 		editors.stopRecording(a)
 	}
@@ -126,6 +129,8 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 			goldWorkspace(a, editors, c)
 		case model.ToolClipboard:
 			clipboardWorkspace(a, editors, c)
+		case model.ToolWeather:
+			weatherWorkspace(a, editors, c)
 		default:
 			myui.Column(c).Grow(1).MinWidth(0).MinHeight(0)
 		}

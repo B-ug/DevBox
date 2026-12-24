@@ -10,7 +10,7 @@ import (
 )
 
 // Editors holds one text editor per tool, plus the timestamp, PDF,
-// translation, quick-tunnel, gold, and clipboard state. JSON and Base64
+// translation, quick-tunnel, gold, clipboard, and weather state. JSON and Base64
 // each keep a single buffer, and operations replace that text. Translation
 // keeps plain text boxes. The tunnel keeps its process for the life of the
 // window.
@@ -23,6 +23,7 @@ type Editors struct {
 	Tunnel    *TunnelState
 	Gold      *GoldState
 	Clipboard *ClipboardState
+	Weather   *WeatherState
 	window    *mygo.Window
 	palette   paletteState
 	recorder  hotkeyRecorder
@@ -42,6 +43,7 @@ func NewEditors() *Editors {
 		Tunnel:    newTunnelState(),
 		Gold:      newGoldState(),
 		Clipboard: newClipboardState(),
+		Weather:   newWeatherState(),
 	}
 }
 
@@ -53,6 +55,7 @@ func (e *Editors) Close() {
 	}
 	e.Tunnel.Stop(nil)
 	e.Gold.Leave()
+	e.Weather.Leave()
 	e.Clipboard.Close()
 }
 

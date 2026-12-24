@@ -18,7 +18,7 @@ Windows 上的开发者工具箱。界面使用 [MyGo](https://mygo.egoist.dev) 
 - 主题保存在 MyGo 应用目录的 `config.json`，下次启动会沿用。Windows 上，`go run` 和安装后的程序使用 `%AppData%\DevBox\config.json`；`mygo dev` 使用 `%AppData%\DevBox Dev\config.json`
 - 最近使用：打开过的工具出现在侧边栏，最近的在最上面，最多 8 个
 - 收藏：工具页的「收藏」把当前工具放进侧边栏「收藏工具」，再点一次取消
-- 最近使用、收藏、主题、呼出快捷键、工具快捷键、翻译、隧道和黄金的选择一起写入 `config.json`
+- 最近使用、收藏、主题、呼出快捷键、工具快捷键、翻译、隧道、黄金和天气的选择一起写入 `config.json`
 - 检查更新：关于页的「检查更新」打开 MyGo 的更新窗口。安装后的程序会在启动后检查 [GitHub Releases](https://github.com/B-ug/DevBox/releases)，有新版本时可以下载、安装并重新启动。`go run` 和 `mygo dev` 会说明当前是开发版本，不能自行更新
 - JSON 工具
   - 格式化、压缩、去除转义、校验
@@ -34,6 +34,11 @@ Windows 上的开发者工具箱。界面使用 [MyGo](https://mygo.egoist.dev) 
 - 黄金：查看现货报价和日收盘走势。重量可选克、盎司、千克，币种可选人民币、美元、欧元、英镑、日元、港币。走势按重量换算，币种保持美元。回看窗口为 1 个月、3 个月、6 个月、1 年、5 年
   - 重量、币种和回看窗口写入本机 `config.json`
   - 价格是参考价，来源 [xaus.com](https://xaus.com/api/)
+- 天气：查看城市实况、气象预警、24 小时温度曲线（每 2 小时一个点）、7 天温度区间和生活指数，默认北京。预警默认只显示一行，点「详情」看全文和防御指南
+  - 输入城市或区县名后回车，显示最匹配的一个；同名地点列在下面，单击切换。选中的城市写入本机 `config.json`
+  - 页面打开时每 10 分钟刷新一次，也可以手动刷新
+  - 天气图标来自 [Meteocons](https://meteocons.com)（MIT，许可证在 `internal/ui/icons/weather/LICENSE`）
+  - 需要自己的 API Key：在 [晴川观象](https://meteo.weishenai.cn/#api-ai) 用邮箱注册后取得，填在设置页，只保存在本机
 - 剪贴板：DevBox 运行期间记下系统剪贴板里新出现的文本、图像和文件路径。一次复制一条，最新用过的在最上面；相同内容不重复保留。单击选中一条并高亮，再单击取消，可以同时选中多条。双击一条写回系统剪贴板。搜索栏右侧的「复制」和「发送」作用于当前选中的记录：多条文本按换行拼成一条，多条文件路径合并成一次文件列表；多张图像或不同种类不能一起复制。发送在写回成功后最小化窗口。右键可以复制、发送或删除选中的记录。清空要再确认，且不清系统剪贴板里当前还能粘贴的那一份
   - 可搜索文本和路径。图像在有搜索词时不出现。离开这个工具后搜索词和选中一起清空
   - 最多 200 条。文本超过 8 MiB、图像超过 32 MiB 的不收。文件只记路径，不另存一份
@@ -72,7 +77,7 @@ go tool mygo keygen
 | --- | --- |
 | `main.go` | 程序入口 |
 | `internal/app` | 启动和主窗口 |
-| `internal/ui` | 界面布局，以及 JSON、Base64、时间戳、PDF、翻译、黄金、剪贴板操作 |
+| `internal/ui` | 界面布局，以及 JSON、Base64、时间戳、PDF、翻译、黄金、剪贴板、天气操作 |
 | `internal/tools/json` | JSON 格式化、压缩、去转义和校验 |
 | `internal/tools/base64` | Base64 标准与 URL Safe 编解码 |
 | `internal/tools/datetime` | 时间戳与日期互转 |
@@ -80,6 +85,7 @@ go tool mygo keygen
 | `internal/tools/translate` | 调用 OpenAI 兼容接口翻译文本 |
 | `internal/tools/gold` | 现货金价与日收盘走势 |
 | `internal/tools/clipboard` | 剪贴板历史：文本、图像和文件路径 |
+| `internal/tools/weather` | 城市天气、气象预警和预报 |
 | `internal/model` | 应用状态和工具列表 |
 | `internal/config` | 读写 MyGo 应用目录里的 `config.json` |
 | `mygo.json` | 应用名称、标识和版本 |

@@ -80,6 +80,21 @@ func TestSaveAndLoadGold(t *testing.T) {
 	}
 }
 
+func TestSaveAndLoadWeather(t *testing.T) {
+	dir := t.TempDir()
+	want := Weather{APIKey: "qc-test", City: "101071201", Name: "辽宁省 · 朝阳市"}
+	if err := Save(dir, File{Weather: want}); err != nil {
+		t.Fatal(err)
+	}
+	file, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file.Weather != want {
+		t.Fatalf("%+v", file.Weather)
+	}
+}
+
 func TestLoadMissing(t *testing.T) {
 	_, err := Load(t.TempDir())
 	if !errors.Is(err, os.ErrNotExist) {

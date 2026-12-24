@@ -41,6 +41,8 @@ type App struct {
 	Tunnel Tunnel
 	// Gold is the gold tool's weight, currency, and lookback.
 	Gold Gold
+	// Weather is the weather tool's API key and city.
+	Weather Weather
 	// KeepInTray hides the main window to the notification area when it is
 	// closed, instead of quitting.
 	KeepInTray bool
@@ -70,6 +72,7 @@ func New() *App {
 	a.Gold.Currency = GoldCurrencyCNY
 	a.Gold.Window = GoldWindowYear
 	a.Gold.ApplyDefaults()
+	a.Weather.ApplyDefaults()
 	return a
 }
 

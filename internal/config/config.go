@@ -21,6 +21,7 @@ type File struct {
 	Translate Translate `json:"translate,omitempty"`
 	Tunnel    Tunnel    `json:"tunnel,omitempty"`
 	Gold      Gold      `json:"gold,omitempty"`
+	Weather   Weather   `json:"weather,omitempty"`
 	// QuitOnClose quits when the main window is closed. The default, false,
 	// keeps DevBox in the notification area.
 	QuitOnClose bool `json:"quitOnClose,omitempty"`
@@ -55,6 +56,14 @@ type Gold struct {
 	Weight   string `json:"weight,omitempty"`
 	Currency string `json:"currency,omitempty"`
 	Window   string `json:"window,omitempty"`
+}
+
+// Weather is the weather tool's saved settings. Empty city fields mean the
+// default city.
+type Weather struct {
+	APIKey string `json:"apiKey,omitempty"`
+	City   string `json:"city,omitempty"`
+	Name   string `json:"name,omitempty"`
 }
 
 // Tunnel is the quick tunnel's saved fields. Empty Origin means the

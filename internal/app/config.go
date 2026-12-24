@@ -64,6 +64,11 @@ func useConfigDir(a *model.App, dir string) error {
 		Cloudflared: file.Tunnel.Cloudflared,
 	})
 	a.UseGold(file.Gold.Weight, file.Gold.Currency, file.Gold.Window)
+	a.UseWeather(model.Weather{
+		APIKey: file.Weather.APIKey,
+		City:   file.Weather.City,
+		Name:   file.Weather.Name,
+	})
 	a.KeepInTray = !file.QuitOnClose
 	a.Hotkey = model.NormalizeHotkey(file.Hotkey)
 	var toolHotkeys []model.ToolHotkey

@@ -10,7 +10,7 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
 		myui.Column(c).Shrink(0).Padding(20, 24, 12).Gap(4).Children(func() {
 			myui.Text(c, "设置").FontSize(22).Bold()
-			myui.Text(c, "外观、窗口与翻译").TextColor(t.TextMuted)
+			myui.Text(c, "外观、窗口、翻译与天气").TextColor(t.TextMuted)
 		})
 		myui.Divider(c)
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
@@ -32,6 +32,8 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 				editors.trackRecording(a, c)
 				myui.Text(c, "翻译").FontSize(16).Bold()
 				translateModelSettings(a, c, t)
+				myui.Text(c, "天气").FontSize(16).Bold()
+				weatherKeySetting(a, c, t)
 			})
 		})
 	})
@@ -65,6 +67,15 @@ func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
 			a.Elapsed = ""
 		}
 	}
+}
+
+// weatherKeySetting edits the key the weather tool sends to its API.
+func weatherKeySetting(a *model.App, c *myui.Context, t *myui.Theme) {
+	key := myui.TextInput(c.Key("weather-key"), &a.Weather.APIKey).Password().Placeholder("qc_live_...").Label("天气 API Key").Grow(1).MinWidth(0)
+	if key.Changed() {
+		persist(a)
+	}
+	myui.Text(c, "在 meteo.weishenai.cn 用邮箱注册后取得，只保存在本机。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 }
 
 func themeChoice(a *model.App, c *myui.Context) bool {

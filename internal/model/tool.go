@@ -11,6 +11,7 @@ const (
 	ToolTunnel    = "tunnel"
 	ToolGold      = "gold"
 	ToolClipboard = "clipboard"
+	ToolWeather   = "weather"
 )
 
 // Tool is one entry in the sidebar and the workspace title that follows it.
@@ -32,6 +33,7 @@ func Tools() []Tool {
 		{ID: ToolTunnel, Name: "快速隧道", Summary: "临时公开本地服务，可用邮箱限制访问"},
 		{ID: ToolGold, Name: "黄金", Summary: "查看现货金价和历史走势"},
 		{ID: ToolClipboard, Name: "剪贴板", Summary: "保留文本、图像和文件的复制历史"},
+		{ID: ToolWeather, Name: "天气", Summary: "查看城市实况、气象预警和 7 天预报"},
 	}
 }
 

@@ -31,6 +31,11 @@ func persist(a *model.App) {
 			Currency: model.GoldCurrencyCode(a.Gold.Currency),
 			Window:   model.GoldWindowCode(a.Gold.Window),
 		},
+		Weather: config.Weather{
+			APIKey: a.Weather.APIKey,
+			City:   a.Weather.City,
+			Name:   a.Weather.Name,
+		},
 		QuitOnClose: !a.KeepInTray,
 		Hotkey:      a.Hotkey,
 		ToolHotkeys: toolHotkeys,

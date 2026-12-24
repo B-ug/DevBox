@@ -135,6 +135,32 @@ func TestUseConfigGold(t *testing.T) {
 	}
 }
 
+func TestUseConfigWeather(t *testing.T) {
+	dir := t.TempDir()
+	saved := config.Weather{APIKey: "qc-test", City: "101071201", Name: "辽宁省 · 朝阳市"}
+	if err := config.Save(dir, config.File{Weather: saved}); err != nil {
+		t.Fatal(err)
+	}
+	a := model.New()
+	if err := useConfigDir(a, dir); err != nil {
+		t.Fatal(err)
+	}
+	if a.Weather != (model.Weather{APIKey: "qc-test", City: "101071201", Name: "辽宁省 · 朝阳市"}) {
+		t.Fatalf("%+v", a.Weather)
+	}
+
+	if err := config.Save(dir, config.File{Theme: model.ThemeLight}); err != nil {
+		t.Fatal(err)
+	}
+	a = model.New()
+	if err := useConfigDir(a, dir); err != nil {
+		t.Fatal(err)
+	}
+	if a.Weather != (model.Weather{City: model.WeatherCity, Name: model.WeatherCityName}) {
+		t.Fatalf("old file %+v", a.Weather)
+	}
+}
+
 func TestUseConfigKeepInTray(t *testing.T) {
 	dir := t.TempDir()
 	a := model.New()
