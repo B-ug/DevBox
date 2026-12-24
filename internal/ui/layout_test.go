@@ -22,7 +22,7 @@ func TestLayout(t *testing.T) {
 	_, tt := layoutTester(a, 1200, 800)
 
 	for _, text := range []string{
-		"DevBox", "工具导航", "工具", "JSON", "Base64", "时间戳", "PDF", "翻译", "快速隧道",
+		"工具导航", "工具", "JSON", "Base64", "时间戳", "PDF", "翻译", "快速隧道",
 		"最近使用", "收藏工具", "格式化、压缩与校验",
 		"状态：就绪", "耗时：—", "设置", "关于", "应用",
 	} {
@@ -31,7 +31,10 @@ func TestLayout(t *testing.T) {
 		}
 	}
 	if tt.HasText("浅色") || tt.HasText("系统") {
-		t.Fatalf("theme switch still in the toolbar: %q", tt.Texts())
+		t.Fatalf("theme switch still on the main page: %q", tt.Texts())
+	}
+	if tt.HasText("DevBox") {
+		t.Fatalf("toolbar title still shown: %q", tt.Texts())
 	}
 	if a.Theme != model.ThemeDark {
 		t.Fatalf("initial theme %s", a.Theme)
@@ -328,7 +331,7 @@ func TestStatusBarDetails(t *testing.T) {
 func TestLayoutAtMinimumSize(t *testing.T) {
 	a := model.New()
 	_, tt := layoutTester(a, 900, 600)
-	for _, text := range []string{"DevBox", "JSON", "Base64", "时间戳", "PDF", "翻译", "状态：就绪", "耗时：—", "设置", "关于"} {
+	for _, text := range []string{"JSON", "Base64", "时间戳", "PDF", "翻译", "状态：就绪", "耗时：—", "设置", "关于"} {
 		if !tt.HasText(text) {
 			t.Fatalf("missing %q at 900x600 in %q", text, tt.Texts())
 		}

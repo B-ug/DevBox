@@ -6,12 +6,10 @@ import (
 	myui "github.com/egoist/mygo/ui"
 )
 
-// Layout builds the main window: toolbar, sidebar, workspace, and status bar.
+// Layout builds the main window: sidebar, workspace, and status bar.
 func Layout(a *model.App, editors *Editors, c *myui.Context) {
 	t := c.Theme()
 	myui.Column(c).Fill().Children(func() {
-		toolbar(c)
-		myui.Divider(c)
 		myui.Row(c).Grow(1).MinHeight(0).AlignItems(myui.Stretch).Children(func() {
 			sidebar(a, c)
 			myui.Divider(c)
