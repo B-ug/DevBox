@@ -60,7 +60,7 @@ func weatherWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	t := c.Theme()
 	prepareWeather(a, s, editors.window, c)
 	if strings.TrimSpace(a.Weather.APIKey) == "" {
-		weatherNeedsKey(a, c, t)
+		weatherNeedsKey(a, editors, c, t)
 		return
 	}
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
@@ -74,12 +74,15 @@ func weatherWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	})
 }
 
-func weatherNeedsKey(a *model.App, c *myui.Context, t *myui.Theme) {
-	myui.Column(c).Padding(16, 24).Gap(12).MinWidth(0).Children(func() {
-		myui.Text(c, weather.ErrNoKey.Error()).MinWidth(0)
-		myui.Text(c, "在 meteo.weishenai.cn 用邮箱注册后可以免费取得。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
+func weatherNeedsKey(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
+	myui.Column(c).Padding(pagePadY, pagePadX).Gap(12).MinWidth(0).Children(func() {
+		myui.Row(c).Gap(8).AlignItems(myui.Center).MinWidth(0).Children(func() {
+			myui.Icon(c, lucide("key")).Size(iconSize, iconSize).TextColor(t.TextMuted).Shrink(0)
+			myui.Text(c, weather.ErrNoKey.Error()).MinWidth(0)
+			helpHint(c, editors, "weather-key-needed", "天气密钥说明", "在 meteo.weishenai.cn 用邮箱注册后可以免费取得。")
+		})
 		myui.Row(c).Children(func() {
-			if myui.PrimaryButton(c, "打开设置").Clicked() {
+			if primaryAction(c, lucide("settings"), "打开设置").Clicked() {
 				a.Selection = model.NavSettings
 			}
 		})
@@ -120,7 +123,7 @@ func weatherSearch(a *model.App, s *WeatherState, win *mygo.Window, c *myui.Cont
 			if field.Submitted() {
 				s.startSearch(a, win, now)
 			}
-			if myui.Button(c, "刷新").Disabled(s.running).Shrink(0).Clicked() {
+			if actionButton(c, lucide("refresh-cw"), "刷新").Disabled(s.running).Shrink(0).Clicked() {
 				s.startReport(a, win, now)
 			}
 			if s.searching {

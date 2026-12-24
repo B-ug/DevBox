@@ -20,15 +20,19 @@ type ClockState struct {
 	Result    string
 }
 
-func datetimeWorkspace(a *model.App, clock *ClockState, c *myui.Context) {
+func datetimeWorkspace(a *model.App, editors *Editors, c *myui.Context) {
+	clock := editors.Clock
 	if !c.WindowHidden() {
 		c.After(time.Second)
 	}
 	now := c.Now()
 	t := c.Theme()
 	myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-		myui.Column(c).Padding(16, 24).Gap(12).Children(func() {
-			myui.Text(c, "当前时间").FontSize(15).Bold()
+		myui.Column(c).Padding(pagePadY, pagePadX).Gap(12).Children(func() {
+			myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
+				myui.Icon(c, lucide("clock")).Size(iconSize, iconSize).TextColor(t.TextMuted)
+				myui.Text(c, "当前时间").FontSize(15).Bold()
+			})
 			myui.Text(c, "当前本地 "+datetime.FormatZoned(now, time.Local)).TextColor(t.TextMuted).Selectable()
 			myui.Text(c, "当前 UTC "+datetime.FormatZoned(now, time.UTC)).TextColor(t.TextMuted).Selectable()
 			myui.Text(c, "当前秒 "+datetime.FormatUnit(now, datetime.Second)).TextColor(t.TextMuted).Selectable()
@@ -37,24 +41,24 @@ func datetimeWorkspace(a *model.App, clock *ClockState, c *myui.Context) {
 			myui.Row(c).Gap(16).AlignItems(myui.Center).Children(func() {
 				myui.Segmented(c, &clock.Unit, "秒", "毫秒").Label("单位")
 				myui.Segmented(c, &clock.Zone, "本地", "UTC").Label("时区")
+				helpHint(c, editors, "datetime-unit", "时间戳单位说明", "时间戳按所选单位解释，不根据位数判断。")
 			})
-			myui.Text(c, "时间戳按所选单位解释，不根据位数判断。").FontSize(12).TextColor(t.TextMuted)
 
 			myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
 				myui.TextInput(c, &clock.Timestamp).Placeholder("Unix 时间戳").Label("时间戳").Width(280)
-				if myui.Button(c, "转为日期").Clicked() {
+				if actionButton(c, lucide("arrow-right-left"), "转为日期").Clicked() {
 					timestampToDate(a, clock)
 				}
-				if myui.Button(c, "使用当前时间").Clicked() {
+				if actionButton(c, lucide("clock"), "使用当前时间").Clicked() {
 					useNow(a, clock, now)
 				}
 			})
 			myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
 				myui.TextInput(c, &clock.Date).Placeholder("2006-01-02 15:04:05").Label("日期").Width(280)
-				if myui.Button(c, "转为时间戳").Clicked() {
+				if actionButton(c, lucide("arrow-right-left"), "转为时间戳").Clicked() {
 					dateToTimestamp(a, clock)
 				}
-				if myui.Button(c, "复制").Clicked() {
+				if actionButton(c, lucide("copy"), "复制").Clicked() {
 					copyClock(a, clock, c)
 				}
 			})

@@ -275,11 +275,20 @@ func TestTranslatePersistsPrompt(t *testing.T) {
 	if err := tt.Click("设置"); err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"Base URL", "API Key", "模型", "Prompt", "恢复默认 Prompt", "{{target}} 会替换成目标语言。原文作为用户消息发送。"} {
+	for _, text := range []string{"Base URL", "API Key", "模型", "Prompt", "恢复默认 Prompt"} {
 		if !tt.HasText(text) {
 			t.Fatalf("missing %q in %q", text, tt.Texts())
 		}
 	}
+	if tt.HasText("{{target}} 会替换成目标语言。原文作为用户消息发送。") {
+		t.Fatalf("prompt hint still inline: %q", tt.Texts())
+	}
+	hoverLabel(t, tt, "Prompt 说明")
+	if !tt.HasText("{{target}} 会替换成目标语言。原文作为用户消息发送。") {
+		t.Fatalf("prompt hint did not show on hover: %q", tt.Texts())
+	}
+	tt.Move(8, 8)
+	tt.Frame()
 	if err := tt.Click("恢复默认 Prompt"); err != nil {
 		t.Fatal(err)
 	}

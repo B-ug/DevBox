@@ -8,39 +8,54 @@ import (
 
 func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
-		myui.Column(c).Shrink(0).Padding(20, 24, 12).Gap(4).Children(func() {
-			myui.Text(c, "设置").FontSize(22).Bold()
+		myui.Column(c).Shrink(0).Padding(18, 24, 12).Gap(4).Children(func() {
+			pageTitle(c, lucide("settings"), "设置")
 			myui.Text(c, "外观、窗口、翻译与天气").TextColor(t.TextMuted)
 		})
 		myui.Divider(c)
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			myui.Column(c).Padding(20, 24).Gap(12).MinWidth(0).Children(func() {
-				myui.Text(c, "外观").FontSize(16).Bold()
-				if themeChoice(a, c) {
-					a.SetTheme(a.Theme)
-					ApplyTheme(a)
-					persist(a)
-				}
-				myui.Text(c, "窗口").FontSize(16).Bold()
-				if myui.Checkbox(c.Key("keep-in-tray"), &a.KeepInTray, "关闭窗口后保留右下角图标").Changed() {
-					persist(a)
-				}
-				myui.Text(c, "呼出快捷键").FontSize(16).Bold()
-				hotkeySetting(a, editors, c, t)
-				myui.Text(c, "工具快捷键").FontSize(16).Bold()
-				toolHotkeySettings(a, editors, c, t)
-				editors.trackRecording(a, c)
-				myui.Text(c, "翻译").FontSize(16).Bold()
-				translateModelSettings(a, c, t)
-				myui.Text(c, "天气").FontSize(16).Bold()
-				weatherKeySetting(a, c, t)
+			myui.Column(c).Padding(pagePadY, pagePadX).Gap(12).MinWidth(0).Children(func() {
+				panel(c, func() {
+					sectionTitle(c, lucide("palette"), "外观")
+					if themeChoice(a, c) {
+						a.SetTheme(a.Theme)
+						ApplyTheme(a)
+						persist(a)
+					}
+				})
+				panel(c, func() {
+					sectionTitle(c, lucide("app-window"), "窗口")
+					if myui.Checkbox(c.Key("keep-in-tray"), &a.KeepInTray, "关闭窗口后保留右下角图标").Changed() {
+						persist(a)
+					}
+				})
+				panel(c, func() {
+					sectionTitle(c, lucide("keyboard"), "呼出快捷键")
+					hotkeySetting(a, editors, c, t)
+				})
+				panel(c, func() {
+					myui.Row(c).Gap(6).AlignItems(myui.Center).MinWidth(0).Children(func() {
+						sectionTitle(c, lucide("keyboard"), "工具快捷键")
+						helpHint(c, editors, "hotkey-tools", "工具快捷键说明", "在任何程序里按下即打开对应的工具，该工具已在最前面时再按一次隐藏。勾选「自动复制」后，先复制当前程序里选中的文字，再填入工具；系统剪贴板会换成这段文字。仅 JSON、Base64、时间戳和翻译可用。")
+					})
+					toolHotkeySettings(a, editors, c, t)
+					editors.trackRecording(a, c)
+				})
+				panel(c, func() {
+					sectionTitle(c, lucide("languages"), "翻译")
+					translateModelSettings(a, editors, c, t)
+				})
+				panel(c, func() {
+					sectionTitle(c, lucide("cloud-sun"), "天气")
+					weatherKeySetting(a, editors, c, t)
+				})
 			})
 		})
 	})
 }
 
 // translateModelSettings edits the model and prompt used by the translation tool.
-func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
+func translateModelSettings(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	base := myui.TextInput(c.Key("translate-base"), &a.Translate.BaseURL).Placeholder(model.TranslateBaseURL).Label("Base URL").Grow(1).MinWidth(0)
 	if base.Changed() {
 		persist(a)
@@ -57,8 +72,11 @@ func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
 	if prompt.Changed() {
 		persist(a)
 	}
-	myui.Text(c, "{{target}} 会替换成目标语言。原文作为用户消息发送。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
-	if myui.Button(c, "恢复默认 Prompt").Clicked() {
+	myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+		myui.Text(c, "Prompt 用法").FontSize(12).TextColor(t.TextMuted)
+		helpHint(c, editors, "translate-prompt", "Prompt 说明", "{{target}} 会替换成目标语言。原文作为用户消息发送。")
+	})
+	if actionButton(c, lucide("rotate-ccw"), "恢复默认 Prompt").Clicked() {
 		a.Translate.Prompt = model.TranslatePrompt
 		persist(a)
 		if a.Error != "设置未能保存" {
@@ -70,12 +88,15 @@ func translateModelSettings(a *model.App, c *myui.Context, t *myui.Theme) {
 }
 
 // weatherKeySetting edits the key the weather tool sends to its API.
-func weatherKeySetting(a *model.App, c *myui.Context, t *myui.Theme) {
+func weatherKeySetting(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 	key := myui.TextInput(c.Key("weather-key"), &a.Weather.APIKey).Password().Placeholder("qc_live_...").Label("天气 API Key").Grow(1).MinWidth(0)
 	if key.Changed() {
 		persist(a)
 	}
-	myui.Text(c, "在 meteo.weishenai.cn 用邮箱注册后取得，只保存在本机。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
+	myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+		myui.Text(c, "密钥来源").FontSize(12).TextColor(t.TextMuted)
+		helpHint(c, editors, "weather-key", "天气密钥说明", "在 meteo.weishenai.cn 用邮箱注册后取得，只保存在本机。")
+	})
 }
 
 func themeChoice(a *model.App, c *myui.Context) bool {

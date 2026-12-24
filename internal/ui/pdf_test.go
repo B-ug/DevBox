@@ -22,7 +22,6 @@ func TestPDFPage(t *testing.T) {
 	}
 	for _, text := range []string{
 		"缩小图片以减小体积",
-		"缩小内嵌图片并重新编码为 JPEG，文字保持不变",
 		"拖放 PDF 到此处",
 		"选择文件",
 		"输出目录",
@@ -47,6 +46,16 @@ func TestPDFPage(t *testing.T) {
 	if !tt.HasText("分辨率 80") || !tt.HasText("质量 50") {
 		t.Fatalf("preset labels %q", tt.Texts())
 	}
+
+	if tt.HasText("缩小内嵌图片并重新编码为 JPEG，文字保持不变") {
+		t.Fatalf("pdf hint still inline: %q", tt.Texts())
+	}
+	hoverLabel(t, tt, "PDF 压缩说明")
+	if !tt.HasText("缩小内嵌图片并重新编码为 JPEG，文字保持不变") {
+		t.Fatalf("pdf hint did not show on hover: %q", tt.Texts())
+	}
+	tt.Move(8, 8)
+	tt.Frame()
 
 	if err := tt.Click("开始压缩"); err != nil {
 		t.Fatal(err)

@@ -15,16 +15,16 @@ var checkForUpdates = updater.CheckForUpdates
 
 func aboutWorkspace(c *myui.Context, t *myui.Theme) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
-		myui.Column(c).Shrink(0).Padding(20, 24, 12).Gap(4).Children(func() {
-			myui.Text(c, "关于").FontSize(22).Bold()
+		myui.Column(c).Shrink(0).Padding(18, 24, 12).Gap(4).Children(func() {
+			pageTitle(c, lucide("info"), "关于")
 			myui.Text(c, "DevBox").TextColor(t.TextMuted)
 		})
 		myui.Divider(c)
-		myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(20, 24).Gap(16).Children(func() {
+		myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(pagePadY, pagePadX).Gap(16).Children(func() {
 			myui.Text(c, "Windows 上的开发者工具箱。").MinWidth(0)
 			aboutFact(c, t, "版本", aboutVersion())
 			myui.Row(c).Shrink(0).Children(func() {
-				if myui.Button(c.Key("check-update"), "检查更新").Shrink(0).Clicked() {
+				if actionButton(c.Key("check-update"), lucide("refresh-cw"), "检查更新").Shrink(0).Clicked() {
 					checkForUpdates()
 				}
 			})

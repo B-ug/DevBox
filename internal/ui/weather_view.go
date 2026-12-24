@@ -108,16 +108,23 @@ func weatherOverview(c *myui.Context, name string, report weather.Report) {
 			})
 		})
 		myui.Row(c).Padding(10, 4).Radius(12).Background(myui.RGBA(255, 255, 255, 0.12)).MinWidth(0).Children(func() {
-			for _, reading := range [][2]string{
-				{"湿度", weather.Number(now.Humidity) + "%"},
-				{"风", weather.Wind(now.WindDir, now.WindScale)},
-				{"气压", weather.Number(math.Round(now.Pressure)) + " hPa"},
-				{"降水", weather.Number(now.Precipitation) + " mm"},
-				{"云量", weather.Number(now.Cloud) + "%"},
+			for _, reading := range []struct {
+				icon  string
+				label string
+				value string
+			}{
+				{"droplets", "湿度", weather.Number(now.Humidity) + "%"},
+				{"wind", "风", weather.Wind(now.WindDir, now.WindScale)},
+				{"gauge", "气压", weather.Number(math.Round(now.Pressure)) + " hPa"},
+				{"cloud-rain", "降水", weather.Number(now.Precipitation) + " mm"},
+				{"cloud-sun", "云量", weather.Number(now.Cloud) + "%"},
 			} {
 				myui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(3).AlignItems(myui.Center).Children(func() {
-					myui.Text(c, reading[0]).FontSize(11).TextColor(soft)
-					myui.Text(c, reading[1]).FontSize(13).Bold().TextColor(white).NoWrap()
+					myui.Row(c).Gap(4).AlignItems(myui.Center).Children(func() {
+						myui.Icon(c, lucide(reading.icon)).Size(12, 12).TextColor(soft)
+						myui.Text(c, reading.label).FontSize(11).TextColor(soft)
+					})
+					myui.Text(c, reading.value).FontSize(13).Bold().TextColor(white).NoWrap()
 				})
 			}
 		})
@@ -149,7 +156,11 @@ func weatherWarnings(c *myui.Context, t *myui.Theme, s *WeatherState, warnings [
 				if open {
 					label = "收起"
 				}
-				if myui.Button(c, label).Shrink(0).FontSize(12).Clicked() {
+				icon := lucide("info")
+				if open {
+					icon = lucide("circle-x")
+				}
+				if actionButton(c, icon, label).Shrink(0).FontSize(12).Clicked() {
 					s.open[warning.ID] = !open
 				}
 			})

@@ -90,7 +90,7 @@ func codeEditor(c *myui.Context, id string, st *editor.State) {
 		lines = st.Buffer.LineCount()
 	}
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-		myui.Text(c, fmt.Sprintf("内容：%d 行", lines)).FontSize(12).TextColor(t.TextMuted).Padding(8, 12, 4).Shrink(0)
+		myui.Text(c, fmt.Sprintf("内容：%d 行", lines)).FontSize(12).TextColor(t.TextMuted).Padding(6, 16, 4).Shrink(0)
 		editor.View(c.Key(id), st).Grow(1).MinWidth(0).MinHeight(0)
 	})
 }

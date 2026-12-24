@@ -71,12 +71,15 @@ func goldWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	t := c.Theme()
 	now := c.Now()
 	myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-		myui.Column(c).Padding(16, 24).Gap(12).MinWidth(0).Children(func() {
+		myui.Column(c).Padding(pagePadY, pagePadX).Gap(12).MinWidth(0).Children(func() {
 			goldChoices(a, s, editors.window, c, now)
 			goldQuote(s, now, t, c)
 			goldWindow(a, s, c)
 			goldTrend(s, now, t, c)
-			myui.Text(c, "参考价，不能用于成交。来源 xaus.com").FontSize(12).TextColor(t.TextMuted)
+			myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+				myui.Icon(c, lucide("info")).Size(14, 14).TextColor(t.TextMuted)
+				myui.Text(c, "参考价，不能用于成交。来源 xaus.com").FontSize(12).TextColor(t.TextMuted)
+			})
 		})
 	})
 }

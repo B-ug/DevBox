@@ -14,23 +14,23 @@ import (
 
 func jsonWorkspace(a *model.App, ed *editor.State, c *myui.Context) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-		myui.Row(c).Shrink(0).Gap(8).Padding(8, 12).Children(func() {
-			if myui.Button(c, "格式化").Clicked() {
+		myui.Row(c).Shrink(0).Gap(8).Padding(10, 16).AlignItems(myui.Center).Children(func() {
+			if actionButton(c, lucide("align-left"), "格式化").Clicked() {
 				formatJSON(a, ed)
 			}
-			if myui.Button(c, "压缩").Clicked() {
+			if actionButton(c, lucide("minimize-2"), "压缩").Clicked() {
 				compactJSON(a, ed)
 			}
-			if myui.Button(c, "去除转义").Clicked() {
+			if actionButton(c, lucide("code"), "去除转义").Clicked() {
 				unescapeJSON(a, ed)
 			}
-			if myui.Button(c, "校验").Clicked() {
+			if actionButton(c, lucide("badge-check"), "校验").Clicked() {
 				validateJSON(a, ed)
 			}
-			if myui.Button(c, "清空").Clicked() {
+			if actionButton(c, lucide("eraser"), "清空").Clicked() {
 				clearText(a, ed)
 			}
-			if myui.Button(c, "复制").Clicked() {
+			if actionButton(c, lucide("copy"), "复制").Clicked() {
 				copyText(a, ed, c)
 			}
 		})

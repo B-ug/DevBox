@@ -133,16 +133,17 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	rows := st.visible()
 	picked := st.picked(rows)
 	var writeID, menuRow, act string
-	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(16, 24).Gap(12).Children(func() {
-		myui.Row(c).Gap(12).AlignItems(myui.Center).Children(func() {
+	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Padding(pagePadY, pagePadX).Gap(12).Children(func() {
+		myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
+			myui.Icon(c, lucide("search")).Size(iconSize, iconSize).TextColor(t.TextMuted).Shrink(0)
 			myui.TextInput(c.Key("clipboard-search"), &st.Query).Placeholder("搜索文本或路径").Label("搜索").Grow(1).MinWidth(0)
-			if myui.Button(c, "清空").Shrink(0).Clicked() {
+			if actionButton(c, lucide("trash-2"), "清空").Shrink(0).Clicked() {
 				st.confirmClear = true
 			}
-			if myui.Button(c, "复制").Shrink(0).Disabled(len(picked) == 0).Clicked() {
+			if actionButton(c, lucide("copy"), "复制").Shrink(0).Disabled(len(picked) == 0).Clicked() {
 				act = "copy"
 			}
-			if myui.Button(c, "发送").Shrink(0).Disabled(len(picked) == 0).Clicked() {
+			if actionButton(c, lucide("send"), "发送").Shrink(0).Disabled(len(picked) == 0).Clicked() {
 				act = "send"
 			}
 		})
@@ -159,10 +160,12 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 		}
 		if len(rows) == 0 {
 			msg := "还没有记录"
+			icon := lucide("clipboard")
 			if st.Query != "" {
 				msg = "没有匹配的记录"
+				icon = lucide("search")
 			}
-			myui.Text(c, msg).TextColor(t.TextMuted)
+			emptyState(c, icon, msg)
 		}
 		st.list.Key = func(i int) any {
 			if i < 0 || i >= len(rows) {
@@ -206,6 +209,11 @@ func clipboardWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 			on := st.chosen.Has(id)
 			line.Selected(on)
 			line.Children(func() {
+				kindColor := t.Text
+				if !on {
+					kindColor = t.TextMuted
+				}
+				myui.Icon(row.Context, kindIcon(rec.Kind)).Size(iconSize, iconSize).TextColor(kindColor).Shrink(0)
 				kind := myui.Text(row.Context, kindLabel(rec.Kind)).Width(40).Shrink(0)
 				if !on {
 					kind.TextColor(t.TextMuted)
@@ -504,6 +512,17 @@ func kindLabel(kind clipboard.Kind) string {
 		return "图像"
 	default:
 		return "文本"
+	}
+}
+
+func kindIcon(kind clipboard.Kind) *myui.SVG {
+	switch kind {
+	case clipboard.KindFile:
+		return lucide("file")
+	case clipboard.KindImage:
+		return lucide("image")
+	default:
+		return lucide("type")
 	}
 }
 

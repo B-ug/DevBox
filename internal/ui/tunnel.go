@@ -52,29 +52,31 @@ func tunnelWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	t := c.Theme()
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			myui.Column(c).Padding(16, 24).Gap(12).MinWidth(0).Children(func() {
-				myui.Text(c, "把本地服务临时公开到 trycloudflare.com").TextColor(t.TextMuted).MinWidth(0)
+			myui.Column(c).Padding(pagePadY, pagePadX).Gap(12).MinWidth(0).Children(func() {
+				myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+					myui.Text(c, "公开方式").TextColor(t.TextMuted)
+					helpHint(c, editors, "tunnel-intro", "快速隧道说明", "把本地服务临时公开到 trycloudflare.com")
+				})
 
-				myui.Text(c, "本地地址").FontSize(13).Bold()
+				fieldCaption(c, editors, "本地地址", "", "", "")
 				origin := myui.TextInput(c.Key("tunnel-origin"), &a.Tunnel.Origin).Placeholder(model.TunnelOrigin).Label("本地地址").Grow(1).MinWidth(0).Disabled(s.Running)
 				if origin.Changed() && !s.Running {
 					persist(a)
 				}
 
-				myui.Text(c, "允许访问的邮箱").FontSize(13).Bold()
+				fieldCaption(c, editors, "允许访问的邮箱", "tunnel-emails", "邮箱限制说明", "每行一个邮箱，或 *@example.com。留空则不限制。邮箱限制需要 cloudflared 2026.9.3 或更高版本。")
 				emails := myui.TextArea(c.Key("tunnel-emails"), &a.Tunnel.Emails).Placeholder("留空则任何人都能打开链接").Label("允许访问的邮箱").MinHeight(96).MaxHeight(160).MinWidth(0).Disabled(s.Running)
 				if emails.Changed() && !s.Running {
 					persist(a)
 				}
-				myui.Text(c, "每行一个邮箱，或 *@example.com。留空则不限制。邮箱限制需要 cloudflared 2026.9.3 或更高版本。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 
-				myui.Text(c, "cloudflared 路径").FontSize(13).Bold()
+				fieldCaption(c, editors, "cloudflared 路径", "", "", "")
 				myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
 					path := myui.TextInput(c.Key("tunnel-path"), &a.Tunnel.Cloudflared).Placeholder("留空则从 PATH 查找").Label("cloudflared 路径").Grow(1).MinWidth(0).Disabled(s.Running)
 					if path.Changed() && !s.Running {
 						persist(a)
 					}
-					if myui.Button(c.Key("tunnel-browse"), "浏览").Disabled(s.Running).Shrink(0).Clicked() {
+					if actionButton(c.Key("tunnel-browse"), lucide("folder"), "浏览").Disabled(s.Running).Shrink(0).Clicked() {
 						if picked, ok := pickCloudflared(a, a.Tunnel.Cloudflared); ok {
 							a.Tunnel.Cloudflared = picked
 							persist(a)
@@ -101,27 +103,27 @@ func tunnelWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 					}
 				}
 
-				myui.Text(c, "日志").FontSize(13).Bold()
+				fieldCaption(c, editors, "日志", "", "", "")
 				myui.TextArea(c.Key("tunnel-log"), &s.Log).ReadOnly(true).Label("日志").Placeholder("cloudflared 的输出会显示在这里").MinHeight(160).MinWidth(0)
 			})
 		})
 		myui.Divider(c)
 		myui.Column(c).Shrink(0).Padding(12, 24).Gap(8).Children(func() {
 			myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
-				if myui.PrimaryButton(c.Key("tunnel-start"), "启动").Disabled(s.Running).Shrink(0).Clicked() {
+				if primaryAction(c.Key("tunnel-start"), lucide("play"), "启动").Disabled(s.Running).Shrink(0).Clicked() {
 					startTunnel(a, s, editors.window)
 				}
-				if myui.Button(c.Key("tunnel-stop"), "停止").Disabled(!s.Running).Shrink(0).Clicked() {
+				if actionButton(c.Key("tunnel-stop"), lucide("square"), "停止").Disabled(!s.Running).Shrink(0).Clicked() {
 					s.Stop(a)
 				}
-				if myui.Button(c.Key("tunnel-copy"), "复制链接").Disabled(s.URL == "").Shrink(0).Clicked() {
+				if actionButton(c.Key("tunnel-copy"), lucide("copy"), "复制链接").Disabled(s.URL == "").Shrink(0).Clicked() {
 					copyTunnel(a, s, c)
 				}
-				if myui.Button(c.Key("tunnel-open"), "在浏览器打开").Disabled(s.URL == "").Shrink(0).Clicked() {
+				if actionButton(c.Key("tunnel-open"), lucide("external-link"), "在浏览器打开").Disabled(s.URL == "").Shrink(0).Clicked() {
 					openTunnel(a, s, c)
 				}
+				helpHint(c, editors, "tunnel-stop", "隧道停止说明", "点「停止」或退出程序后，公网链接失效。修改地址或邮箱需要先停止，再重新启动。")
 			})
-			myui.Text(c, "点「停止」或退出程序后，公网链接失效。修改地址或邮箱需要先停止，再重新启动。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 		})
 	})
 }

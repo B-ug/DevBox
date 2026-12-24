@@ -76,18 +76,20 @@ func translateWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 				label = "翻译中…"
 			}
 			// Label distinguishes the action from the sidebar item of the same name.
-			if myui.PrimaryButton(c, label).Label("开始翻译").Disabled(s.Running).Shrink(0).Clicked() {
+			start := primaryAction(c, lucide("languages"), label).Disabled(s.Running).Shrink(0)
+			start.Label("开始翻译")
+			if start.Clicked() {
 				startTranslate(a, s, editors.window)
 			}
-			if myui.Button(c, "复制译文").Shrink(0).Clicked() {
+			if actionButton(c, lucide("copy"), "复制译文").Shrink(0).Clicked() {
 				copyTranslate(a, s, c)
 			}
-			if myui.Button(c, "清空原文").Shrink(0).Clicked() {
+			if actionButton(c, lucide("eraser"), "清空原文").Shrink(0).Clicked() {
 				clearTranslate(a, s)
 			}
 		})
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			myui.Column(c).Padding(4, 16, 16).Gap(8).MinWidth(0).Children(func() {
+			myui.Column(c).Padding(4, 16, 16).Gap(10).MinWidth(0).Children(func() {
 				translateField(c, t, "translate-source", "原文", "要翻译的文本...", &s.Source)
 				translateField(c, t, "translate-result", "译文", "翻译结果...", &s.Result)
 			})

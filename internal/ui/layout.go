@@ -94,17 +94,19 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 		summary = tool.Summary
 	}
 	myui.Column(c).Grow(1).MinWidth(0).Background(t.Background).Children(func() {
-		myui.Row(c).Shrink(0).Padding(20, 24, 12).Gap(12).AlignItems(myui.Center).Children(func() {
+		myui.Row(c).Shrink(0).Padding(18, 24, 12).Gap(12).AlignItems(myui.Center).Children(func() {
 			myui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-				myui.Text(c, title).FontSize(22).Bold().MinWidth(0)
+				pageTitle(c, toolIcon(a.CurrentTool), title)
 				myui.Text(c, summary).TextColor(t.TextMuted).MinWidth(0)
 			})
 			if _, ok := model.Lookup(a.CurrentTool); ok {
 				label := "收藏"
+				icon := lucide("star")
 				if a.IsFavorite(a.CurrentTool) {
 					label = "取消收藏"
+					icon = lucide("star-off")
 				}
-				if myui.Button(c, label).Shrink(0).Clicked() {
+				if actionButton(c, icon, label).Shrink(0).Clicked() {
 					if a.ToggleFavorite(a.CurrentTool) {
 						persist(a)
 					}
@@ -118,7 +120,7 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 		case model.ToolBase64:
 			base64Workspace(a, editors.Base64, c)
 		case model.ToolTimestamp:
-			datetimeWorkspace(a, editors.Clock, c)
+			datetimeWorkspace(a, editors, c)
 		case model.ToolPDF:
 			pdfWorkspace(a, editors, c)
 		case model.ToolTranslate:

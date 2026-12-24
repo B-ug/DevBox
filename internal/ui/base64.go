@@ -13,23 +13,23 @@ import (
 
 func base64Workspace(a *model.App, ed *editor.State, c *myui.Context) {
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Children(func() {
-		myui.Row(c).Shrink(0).Gap(8).Padding(8, 12).Children(func() {
-			if myui.Button(c, "编码").Clicked() {
+		myui.Row(c).Shrink(0).Gap(8).Padding(10, 16).AlignItems(myui.Center).Children(func() {
+			if actionButton(c, lucide("lock"), "编码").Clicked() {
 				encodeBase64(a, ed, false)
 			}
-			if myui.Button(c, "解码").Clicked() {
+			if actionButton(c, lucide("lock-open"), "解码").Clicked() {
 				decodeBase64(a, ed, false)
 			}
-			if myui.Button(c, "URL 编码").Clicked() {
+			if actionButton(c, lucide("link"), "URL 编码").Clicked() {
 				encodeBase64(a, ed, true)
 			}
-			if myui.Button(c, "URL 解码").Clicked() {
+			if actionButton(c, lucide("link"), "URL 解码").Clicked() {
 				decodeBase64(a, ed, true)
 			}
-			if myui.Button(c, "清空").Clicked() {
+			if actionButton(c, lucide("eraser"), "清空").Clicked() {
 				clearText(a, ed)
 			}
-			if myui.Button(c, "复制").Clicked() {
+			if actionButton(c, lucide("copy"), "复制").Clicked() {
 				copyText(a, ed, c)
 			}
 		})

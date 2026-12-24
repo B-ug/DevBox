@@ -80,6 +80,7 @@ func palette(a *model.App, s *paletteState, c *myui.Context) {
 				}
 				row := myui.ButtonBase(c.Key("palette-"+tool.ID)).Padding(8, 10).Gap(12).Radius(6).Background(background).AlignItems(myui.Center)
 				row.Children(func() {
+					myui.Icon(c, toolIcon(tool.ID)).Size(iconSize, iconSize).TextColor(text).Shrink(0)
 					myui.Text(c, tool.Name).TextColor(text).Shrink(0)
 					myui.Text(c, tool.Summary).FontSize(12).TextColor(muted).SingleLine().Grow(1).MinWidth(0)
 				})

@@ -192,8 +192,12 @@ func hotkeyButton(a *model.App, editors *Editors, c *myui.Context, slot int) {
 	case label == model.HotkeyOff:
 		label = "未设置"
 	}
-	record := myui.Button(c.Key("hotkey-record-"+strconv.Itoa(slot)), label).Bind(r.button(slot)).Width(200).Shrink(0).
+	record := myui.Button(c.Key("hotkey-record-"+strconv.Itoa(slot)), "").Bind(r.button(slot)).Width(200).Shrink(0).
 		HandleInput(func(ev myui.InputEvent) bool { return editors.recordKey(a, slot, ev) })
+	record.Children(func() {
+		myui.Icon(c, lucide("keyboard")).Size(iconSize, iconSize)
+		myui.Text(c, label).SingleLine()
+	})
 	if record.Clicked() {
 		if r.recording(slot) {
 			editors.stopRecording(a)
@@ -224,20 +228,19 @@ func hotkeySetting(a *model.App, editors *Editors, c *myui.Context, t *myui.Them
 	r := &editors.recorder
 	myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
 		hotkeyButton(a, editors, c, model.SummonSlot)
-		if myui.Button(c.Key("hotkey-default"), "恢复默认").Clicked() {
+		if actionButton(c.Key("hotkey-default"), lucide("rotate-ccw"), "恢复默认").Clicked() {
 			r.active = false
 			changeHotkey(a, editors, model.SummonSlot, model.HotkeyDefault)
 		}
-		if myui.Button(c.Key("hotkey-clear"), "停用").Clicked() {
+		if actionButton(c.Key("hotkey-clear"), lucide("x"), "停用").Clicked() {
 			r.active = false
 			changeHotkey(a, editors, model.SummonSlot, model.HotkeyOff)
 		}
+		helpHint(c, editors, "hotkey-summon", "呼出快捷键说明", "点击后按下新的组合键。它在任何程序里呼出 DevBox 并搜索工具，窗口在最前面时再按一次隐藏。")
 	})
-	hint := "点击后按下新的组合键。它在任何程序里呼出 DevBox 并搜索工具，窗口在最前面时再按一次隐藏。"
 	if r.recording(model.SummonSlot) {
-		hint = recordingHint
+		myui.Text(c, recordingHint).FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 	}
-	myui.Text(c, hint).FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 	hotkeyProblems(a, editors, c, t, model.SummonSlot)
 }
 
@@ -257,7 +260,7 @@ func toolHotkeySettings(a *model.App, editors *Editors, c *myui.Context, t *myui
 			if myui.Checkbox(c.Key("hotkey-copy-"+id), &row.AutoCopy, "自动复制").Disabled(!model.AcceptsText(row.Tool)).Changed() {
 				persist(a)
 			}
-			myui.Button(c.Key("hotkey-remove-"+id), "删除").OnClick(func() {
+			actionButton(c.Key("hotkey-remove-"+id), lucide("trash-2"), "删除").OnClick(func() {
 				r.active = false
 				releaseHotkey(editors, slot)
 				delete(r.buttons, slot)
@@ -269,17 +272,14 @@ func toolHotkeySettings(a *model.App, editors *Editors, c *myui.Context, t *myui
 		hotkeyProblems(a, editors, c, t, slot)
 	}
 	myui.Row(c).Children(func() {
-		myui.Button(c.Key("hotkey-add"), "新增").OnClick(func() {
+		actionButton(c.Key("hotkey-add"), lucide("plus"), "新增").OnClick(func() {
 			a.AddToolHotkey()
 			persist(a)
 		})
 	})
-	hint := "在任何程序里按下即打开对应的工具，该工具已在最前面时再按一次隐藏。"
 	if r.active && r.slot != model.SummonSlot {
-		hint = recordingHint
+		myui.Text(c, recordingHint).FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 	}
-	myui.Text(c, hint).FontSize(12).TextColor(t.TextMuted).MinWidth(0)
-	myui.Text(c, "勾选「自动复制」后，先复制当前程序里选中的文字，再填入工具；系统剪贴板会换成这段文字。仅 JSON、Base64、时间戳和翻译可用。").FontSize(12).TextColor(t.TextMuted).MinWidth(0)
 }
 
 // toolSelect is a drop-down of the tools, holding the chosen tool's id.
@@ -288,8 +288,9 @@ func toolSelect(c *myui.Context, t *myui.Theme, key string, tool *string, change
 	trigger := sel.Trigger.Label("目标工具").Width(200).Padding(6, 10).Radius(6).Border(1, t.Border).Background(t.Surface)
 	trigger.Children(func() {
 		chosen, _ := model.Lookup(*tool)
+		myui.Icon(c, toolIcon(*tool)).Size(14, 14).Shrink(0)
 		myui.Text(c, chosen.Name).SingleLine().Grow(1).MinWidth(0)
-		myui.Text(c, "▾").TextColor(t.TextMuted)
+		myui.Icon(c, lucide("chevron-down")).Size(14, 14).TextColor(t.TextMuted)
 	})
 	sel.Popup(func(panel myui.Element) {
 		panel.Width(200).Padding(4).Radius(8).Background(t.Background).Border(1, t.Border)

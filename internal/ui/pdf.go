@@ -54,12 +54,16 @@ func pdfWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 	s := editors.PDF
 	t := c.Theme()
 	myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-		myui.Column(c).Padding(16, 24).Gap(14).Children(func() {
-			myui.Text(c, "缩小内嵌图片并重新编码为 JPEG，文字保持不变").TextColor(t.TextMuted).MinWidth(0)
+		myui.Column(c).Padding(pagePadY, pagePadX).Gap(14).Children(func() {
+			myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+				myui.Text(c, "压缩方式").TextColor(t.TextMuted)
+				helpHint(c, editors, "pdf-intro", "PDF 压缩说明", "缩小内嵌图片并重新编码为 JPEG，文字保持不变")
+			})
 
-			zone := myui.Column(c.Key("pdf-drop")).MinHeight(88).Padding(16).Gap(8).Radius(8).AlignItems(myui.Center).Children(func() {
+			zone := myui.Column(c.Key("pdf-drop")).MinHeight(108).Padding(20).Gap(10).Radius(10).AlignItems(myui.Center).Background(t.Surface).Children(func() {
+				myui.Icon(c, lucide("file-up")).Size(28, 28).TextColor(t.TextMuted)
 				myui.Text(c, "拖放 PDF 到此处").TextColor(t.TextMuted)
-				if myui.Button(c, "选择文件").Disabled(s.Running).Clicked() {
+				if actionButton(c, lucide("folder-open"), "选择文件").Disabled(s.Running).Clicked() {
 					if path, ok := pickPath(a, "选择 PDF 文件", false, s.Source); ok {
 						s.useFile(path)
 					}
@@ -81,17 +85,17 @@ func pdfWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 				myui.Text(c, fmt.Sprintf("已选择 %s（%s）", filepath.Base(s.Source), formatBytes(s.SourceSize))).TextColor(t.TextMuted).MinWidth(0)
 			}
 
-			myui.Text(c, "输出目录").FontSize(13).Bold()
+			fieldCaption(c, editors, "输出目录", "", "", "")
 			myui.Row(c).Gap(8).AlignItems(myui.Center).Children(func() {
 				myui.TextInput(c, &s.OutputDir).Placeholder("默认保存到源文件所在目录").Label("输出目录").Grow(1).MinWidth(0).Disabled(s.Running)
-				if myui.Button(c, "浏览").Disabled(s.Running).Clicked() {
+				if actionButton(c, lucide("folder"), "浏览").Disabled(s.Running).Clicked() {
 					if path, ok := pickPath(a, "选择输出目录", true, s.OutputDir); ok {
 						s.OutputDir = path
 					}
 				}
 			})
 
-			myui.Text(c, "压缩参数").FontSize(13).Bold()
+			fieldCaption(c, editors, "压缩参数", "", "", "")
 			myui.Row(c).Gap(8).Children(func() {
 				for _, preset := range pdfPresets {
 					var button myui.Element
@@ -113,16 +117,20 @@ func pdfWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 				s.DPI = math.Round(s.DPI)
 				s.Preset = s.matchedPreset()
 			}
-			myui.Text(c, fmt.Sprintf("分辨率 %d", int(math.Round(s.DPI)))).TextColor(t.Accent)
-			myui.Text(c, "50 到 300").FontSize(12).TextColor(t.TextMuted)
+			myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+				myui.Text(c, fmt.Sprintf("分辨率 %d", int(math.Round(s.DPI)))).TextColor(t.Accent)
+				helpHint(c, editors, "pdf-dpi", "分辨率范围说明", "分辨率可在 50 到 300 之间调整。")
+			})
 
 			quality := myui.Slider(c.Key("pdf-quality"), &s.Quality, 10, 100).Label("图片质量").Disabled(s.Running)
 			if quality.Changed() {
 				s.Quality = math.Round(s.Quality)
 				s.Preset = s.matchedPreset()
 			}
-			myui.Text(c, fmt.Sprintf("质量 %d", int(math.Round(s.Quality)))).TextColor(t.Accent)
-			myui.Text(c, "10 到 100").FontSize(12).TextColor(t.TextMuted)
+			myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
+				myui.Text(c, fmt.Sprintf("质量 %d", int(math.Round(s.Quality)))).TextColor(t.Accent)
+				helpHint(c, editors, "pdf-quality", "图片质量范围说明", "图片质量可在 10 到 100 之间调整。")
+			})
 
 			if s.Running {
 				value := -1.0
@@ -141,7 +149,7 @@ func pdfWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 			if s.Running {
 				label = "压缩中…"
 			}
-			if myui.PrimaryButton(c, label).Disabled(s.Running).Clicked() {
+			if primaryAction(c, lucide("play"), label).Disabled(s.Running).Clicked() {
 				startPDF(a, s, editors.window)
 			}
 
@@ -152,7 +160,7 @@ func pdfWorkspace(a *model.App, editors *Editors, c *myui.Context) {
 				for _, line := range strings.Split(s.Detail, "\n") {
 					myui.Text(c, line).MinWidth(0)
 				}
-				if myui.Button(c, "打开所在文件夹").Clicked() {
+				if actionButton(c, lucide("folder-open"), "打开所在文件夹").Clicked() {
 					openPDFFolder(s.Output)
 				}
 			}
