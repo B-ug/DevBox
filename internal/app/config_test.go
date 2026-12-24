@@ -225,12 +225,12 @@ func TestUseConfigHotkey(t *testing.T) {
 	}
 }
 
-func TestUseConfigLists(t *testing.T) {
+func TestUseConfigToolLayout(t *testing.T) {
 	dir := t.TempDir()
 	err := config.Save(dir, config.File{
-		Theme:     model.ThemeLight,
-		Recent:    []string{model.ToolBase64, "nope", model.ToolBase64, model.ToolJSON},
-		Favorites: []string{model.ToolTimestamp, model.ToolTimestamp, "nope"},
+		Theme:       model.ThemeLight,
+		ToolOrder:   []string{model.ToolWeather, "nope", model.ToolWeather, model.ToolJSON},
+		HiddenTools: []string{model.ToolJSON, model.ToolJSON, "gone"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -242,10 +242,29 @@ func TestUseConfigLists(t *testing.T) {
 	if a.Theme != model.ThemeLight {
 		t.Fatalf("theme %s", a.Theme)
 	}
-	if !slices.Equal(a.Recent, []string{model.ToolBase64, model.ToolJSON}) {
-		t.Fatalf("recent %v", a.Recent)
+	if got := a.ToolIDs(); got[0] != model.ToolWeather || got[1] != model.ToolJSON {
+		t.Fatalf("order %v", got)
 	}
-	if !slices.Equal(a.Favorites, []string{model.ToolTimestamp}) {
-		t.Fatalf("favorites %v", a.Favorites)
+	if got := a.HiddenToolIDs(); !slices.Equal(got, []string{model.ToolJSON}) {
+		t.Fatalf("hidden %v", got)
 	}
+
+	if err := config.Save(dir, config.File{Theme: model.ThemeLight}); err != nil {
+		t.Fatal(err)
+	}
+	a = model.New()
+	if err := useConfigDir(a, dir); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := a.ToolIDs(), toolIDs(); !slices.Equal(got, want) || len(a.HiddenToolIDs()) != 0 {
+		t.Fatalf("old file order %v hidden %v", got, a.HiddenToolIDs())
+	}
+}
+
+func toolIDs() []string {
+	var ids []string
+	for _, tool := range model.Tools() {
+		ids = append(ids, tool.ID)
+	}
+	return ids
 }

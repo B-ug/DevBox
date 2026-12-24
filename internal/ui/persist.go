@@ -11,9 +11,7 @@ func persist(a *model.App) {
 		toolHotkeys = append(toolHotkeys, config.ToolHotkey{Tool: row.Tool, Hotkey: row.Hotkey, AutoCopy: row.AutoCopy})
 	}
 	if err := config.Save(a.ConfigDir, config.File{
-		Theme:     a.Theme,
-		Recent:    a.Recent,
-		Favorites: a.Favorites,
+		Theme: a.Theme,
 		Translate: config.Translate{
 			BaseURL: a.Translate.BaseURL,
 			APIKey:  a.Translate.APIKey,
@@ -39,6 +37,8 @@ func persist(a *model.App) {
 		QuitOnClose: !a.KeepInTray,
 		Hotkey:      a.Hotkey,
 		ToolHotkeys: toolHotkeys,
+		ToolOrder:   a.ToolIDs(),
+		HiddenTools: a.HiddenToolIDs(),
 	}); err != nil {
 		a.Status = "失败"
 		a.Error = "设置未能保存"

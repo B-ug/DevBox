@@ -191,8 +191,8 @@ func TestAboutPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.Selection != model.NavAbout || a.CurrentTool != model.ToolJSON || len(a.Recent) != 0 {
-		t.Fatalf("selection %s tool %s recent %v", a.Selection, a.CurrentTool, a.Recent)
+	if a.Selection != model.NavAbout || a.CurrentTool != model.ToolJSON {
+		t.Fatalf("selection %s tool %s", a.Selection, a.CurrentTool)
 	}
 	for _, text := range []string{"关于", "DevBox", "Windows 上的开发者工具箱。", "版本", aboutVersion(), "检查更新", "项目地址", projectURL, "状态：就绪"} {
 		if !tt.HasText(text) {
@@ -270,48 +270,86 @@ func TestSettingsSaveTheme(t *testing.T) {
 	}
 }
 
-func TestRecentAndFavorites(t *testing.T) {
+func TestToolVisibilityAndOrder(t *testing.T) {
 	a := model.New()
 	a.ConfigDir = t.TempDir()
 	_, tt := layoutTester(a, 1200, 800)
-	if err := tt.Click("Base64"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
-	if !slices.Equal(a.Recent, []string{model.ToolBase64}) || countExact(tt, "Base64") < 3 || !tt.HasText("最近使用") {
-		t.Fatalf("recent %v texts %q", a.Recent, tt.Texts())
+	if tt.HasText("最近使用") || tt.HasText("收藏工具") || tt.HasText("收藏") {
+		t.Fatalf("removed shortcuts still shown: %q", tt.Texts())
 	}
 
-	if err := tt.Click("收藏"); err != nil {
+	if err := tt.Click("设置"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Equal(a.Favorites, []string{model.ToolBase64}) || countExact(tt, "取消收藏") != 1 || !tt.HasText("收藏工具") {
-		t.Fatalf("favorites %v texts %q", a.Favorites, tt.Texts())
+	if _, ok := tt.Find("工具显示说明"); !ok {
+		t.Fatalf("missing tool visibility help: %q", tt.Texts())
+	}
+	if err := tt.Click("显示Base64"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.ToolPrefs[1].Shown || countExact(tt, "Base64") != 1 {
+		t.Fatalf("hidden Base64 still listed: shown %v texts %q", a.ToolPrefs[1].Shown, tt.Texts())
 	}
 	file, err := config.Load(a.ConfigDir)
-	if err != nil || file.Theme != model.ThemeDark || !slices.Equal(file.Recent, a.Recent) || !slices.Equal(file.Favorites, a.Favorites) {
+	if err != nil || !slices.Equal(file.HiddenTools, []string{model.ToolBase64}) {
 		t.Fatalf("file %+v err %v", file, err)
 	}
 
-	if err := tt.Click("取消收藏"); err != nil {
+	if err := tt.Click("显示Base64"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if len(a.Favorites) != 0 || countExact(tt, "收藏") != 1 || countExact(tt, "取消收藏") != 0 || tt.HasText("收藏工具") {
-		t.Fatalf("favorites %v texts %q", a.Favorites, tt.Texts())
+	if !a.ToolPrefs[1].Shown {
+		t.Fatal("Base64 stayed hidden")
 	}
-
-	a.Recent = []string{model.ToolJSON, model.ToolBase64}
-	a.Selection = model.RecentID(model.ToolJSON)
+	if err := tt.Click("JSON"); err != nil {
+		t.Fatal(err)
+	}
 	tt.Frame()
-	if a.Selection != model.RecentID(model.ToolJSON) || a.CurrentTool != model.ToolJSON || !slices.Equal(a.Recent, []string{model.ToolJSON, model.ToolBase64}) {
-		t.Fatalf("selection %s tool %s recent %v", a.Selection, a.CurrentTool, a.Recent)
+	json, ok := tt.Find("JSON")
+	if !ok {
+		t.Fatal("JSON missing from the sidebar")
 	}
-	editors, _ := layoutTester(a, 1200, 800)
-	if !editors.Showing(a, model.ToolJSON) {
-		t.Fatal("recent shortcut should still count as showing the tool")
+	pdf, ok := tt.Find("PDF")
+	if !ok {
+		t.Fatal("PDF missing from the sidebar")
 	}
+	dragTool(tt, json.X+json.W/2, json.Y+json.H/2, pdf.X+pdf.W/2, pdf.Y+pdf.H)
+	tt.Frame()
+	if got := a.ToolIDs(); got[0] != model.ToolBase64 || got[1] != model.ToolTimestamp || got[2] != model.ToolPDF || got[3] != model.ToolJSON {
+		t.Fatalf("order after drag %v", got)
+	}
+	file, err = config.Load(a.ConfigDir)
+	if err != nil || !slices.Equal(file.ToolOrder, a.ToolIDs()) {
+		t.Fatalf("saved order %v err %v", file.ToolOrder, err)
+	}
+}
+
+func dragTool(tt *myui.Tester, fromX, fromY, toX, toY float32) {
+	tt.Press(fromX, fromY)
+	for k := 1; k <= 4; k++ {
+		f := float32(k) / 4
+		tt.Move(fromX+(toX-fromX)*f, fromY+(toY-fromY)*f)
+	}
+	tt.Release(toX, toY)
+}
+
+// clickLabel clicks label, scrolling the page down when the control is
+// below the window.
+func clickLabel(t *testing.T, tt *myui.Tester, label string) {
+	t.Helper()
+	var err error
+	for i := 0; i < 16; i++ {
+		err = tt.Click(label)
+		if err == nil {
+			return
+		}
+		tt.Wheel(800, 500, 0, 64)
+		tt.Frame()
+	}
+	t.Fatal(err)
 }
 
 func countExact(tt *myui.Tester, text string) int {
@@ -348,10 +386,6 @@ func TestLayoutAtMinimumSize(t *testing.T) {
 
 func TestSidebarAppPagesStayVisible(t *testing.T) {
 	a := model.New()
-	a.Recent = []string{
-		model.ToolWeather, model.ToolClipboard, model.ToolGold, model.ToolPDF, model.ToolTimestamp,
-	}
-	a.Favorites = []string{model.ToolJSON, model.ToolTranslate, model.ToolClipboard}
 	_, tt := layoutTester(a, 900, 600)
 	for _, label := range []string{"设置", "关于"} {
 		r, ok := tt.Find(label)
@@ -361,14 +395,6 @@ func TestSidebarAppPagesStayVisible(t *testing.T) {
 		if r.Y < 0 || r.Y+r.H > 600 {
 			t.Fatalf("%q at %+v outside 900x600", label, r)
 		}
-	}
-	recent, ok := tt.Find("最近使用")
-	if !ok || recent.Y < 0 || recent.Y+recent.H > 600 {
-		t.Fatalf("最近使用 at %+v ok=%v", recent, ok)
-	}
-	fav, ok := tt.Find("收藏工具")
-	if !ok || fav.Y < 0 || fav.Y+fav.H > 600 {
-		t.Fatalf("收藏工具 at %+v ok=%v", fav, ok)
 	}
 }
 

@@ -16,8 +16,6 @@ const FileName = "config.json"
 // older files.
 type File struct {
 	Theme     string    `json:"theme,omitempty"`
-	Recent    []string  `json:"recent,omitempty"`
-	Favorites []string  `json:"favorites,omitempty"`
 	Translate Translate `json:"translate,omitempty"`
 	Tunnel    Tunnel    `json:"tunnel,omitempty"`
 	Gold      Gold      `json:"gold,omitempty"`
@@ -30,6 +28,11 @@ type File struct {
 	Hotkey string `json:"hotkey,omitempty"`
 	// ToolHotkeys are the system-wide shortcuts that open a tool.
 	ToolHotkeys []ToolHotkey `json:"toolHotkeys,omitempty"`
+	// ToolOrder is the sidebar order of every tool. Empty keeps the
+	// catalog order.
+	ToolOrder []string `json:"toolOrder,omitempty"`
+	// HiddenTools are the tools the sidebar does not list.
+	HiddenTools []string `json:"hiddenTools,omitempty"`
 }
 
 // ToolHotkey is one tool's saved shortcut. Hotkey is "off" for a row that

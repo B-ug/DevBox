@@ -140,9 +140,7 @@ func TestToolHotkeys(t *testing.T) {
 	ApplyHotkeys(a, editors)
 	click := func(label string) {
 		t.Helper()
-		if err := tt.Click(label); err != nil {
-			t.Fatal(err)
-		}
+		clickLabel(t, tt, label)
 		tt.Frame()
 		tt.Frame()
 	}

@@ -50,7 +50,7 @@ func useConfigDir(a *model.App, dir string) error {
 	case model.ThemeDark, model.ThemeLight, model.ThemeSystem:
 		a.SetTheme(file.Theme)
 	}
-	a.UseLists(file.Recent, file.Favorites)
+	a.UseToolLayout(file.ToolOrder, file.HiddenTools)
 	a.UseTranslate(model.Translate{
 		BaseURL: file.Translate.BaseURL,
 		APIKey:  file.Translate.APIKey,

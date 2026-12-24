@@ -10,7 +10,7 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 	myui.Column(c).Grow(1).MinWidth(0).MinHeight(0).Background(t.Background).Children(func() {
 		myui.Column(c).Shrink(0).Padding(18, 24, 12).Gap(4).Children(func() {
 			pageTitle(c, lucide("settings"), "设置")
-			myui.Text(c, "外观、窗口、翻译与天气").TextColor(t.TextMuted)
+			myui.Text(c, "外观、窗口、工具、翻译与天气").TextColor(t.TextMuted)
 		})
 		myui.Divider(c)
 		myui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
@@ -28,6 +28,13 @@ func settingsWorkspace(a *model.App, editors *Editors, c *myui.Context, t *myui.
 					if myui.Checkbox(c.Key("keep-in-tray"), &a.KeepInTray, "关闭窗口后保留右下角图标").Changed() {
 						persist(a)
 					}
+				})
+				panel(c, func() {
+					myui.Row(c).Gap(6).AlignItems(myui.Center).MinWidth(0).Children(func() {
+						sectionTitle(c, lucide("app-window"), "工具")
+						helpHint(c, editors, "tools-shown", "工具显示说明", "勾选后出现在侧边栏。拖动侧边栏中的工具可以调整顺序。未显示的工具仍可用搜索面板和工具快捷键打开。")
+					})
+					toolVisibilitySettings(a, c)
 				})
 				panel(c, func() {
 					sectionTitle(c, lucide("keyboard"), "呼出快捷键")
@@ -96,6 +103,25 @@ func weatherKeySetting(a *model.App, editors *Editors, c *myui.Context, t *myui.
 	myui.Row(c).Gap(6).AlignItems(myui.Center).Children(func() {
 		myui.Text(c, "密钥来源").FontSize(12).TextColor(t.TextMuted)
 		helpHint(c, editors, "weather-key", "天气密钥说明", "在 meteo.weishenai.cn 用邮箱注册后取得，只保存在本机。")
+	})
+}
+
+// toolVisibilitySettings chooses which tools the sidebar lists.
+func toolVisibilitySettings(a *model.App, c *myui.Context) {
+	if len(a.ToolPrefs) == 0 {
+		a.UseToolLayout(nil, nil)
+	}
+	myui.Grid(c).Columns(3).Gap(8).MinWidth(0).Children(func() {
+		for i := range a.ToolPrefs {
+			pref := &a.ToolPrefs[i]
+			tool, ok := model.Lookup(pref.ID)
+			if !ok {
+				continue
+			}
+			if myui.Checkbox(c.Key("show-"+pref.ID), &pref.Shown, tool.Name).Label("显示" + tool.Name).Changed() {
+				persist(a)
+			}
+		}
 	})
 }
 

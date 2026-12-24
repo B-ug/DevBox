@@ -21,8 +21,7 @@ type Tool struct {
 	Summary string
 }
 
-// Tools is the navigation catalog. Recent and favorite sections list ids
-// from these tools.
+// Tools is the navigation catalog, in the default sidebar order.
 func Tools() []Tool {
 	return []Tool{
 		{ID: ToolJSON, Name: "JSON", Summary: "格式化、压缩与校验"},

@@ -15,18 +15,20 @@ import (
 // keeps plain text boxes. The tunnel keeps its process for the life of the
 // window.
 type Editors struct {
-	JSON      *editor.State
-	Base64    *editor.State
-	Clock     *ClockState
-	PDF       *PDFState
-	Translate *TranslateState
-	Tunnel    *TunnelState
-	Gold      *GoldState
-	Clipboard *ClipboardState
-	Weather   *WeatherState
-	window    *mygo.Window
-	palette   paletteState
-	recorder  hotkeyRecorder
+	JSON        *editor.State
+	Base64      *editor.State
+	Clock       *ClockState
+	PDF         *PDFState
+	Translate   *TranslateState
+	Tunnel      *TunnelState
+	Gold        *GoldState
+	Clipboard   *ClipboardState
+	Weather     *WeatherState
+	window      *mygo.Window
+	palette     paletteState
+	recorder    hotkeyRecorder
+	nav         myui.ListState
+	navSelected int
 	// SetHotkey registers a system-wide shortcut in place of the previous
 	// one of the slot. It is nil without an application, as in tests.
 	SetHotkey func(slot int, hotkey string) error

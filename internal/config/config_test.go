@@ -95,6 +95,21 @@ func TestSaveAndLoadWeather(t *testing.T) {
 	}
 }
 
+func TestSaveAndLoadToolLayout(t *testing.T) {
+	dir := t.TempDir()
+	want := File{ToolOrder: []string{"weather", "json"}, HiddenTools: []string{"pdf"}}
+	if err := Save(dir, want); err != nil {
+		t.Fatal(err)
+	}
+	file, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(file.ToolOrder) != 2 || file.ToolOrder[0] != "weather" || file.ToolOrder[1] != "json" || len(file.HiddenTools) != 1 || file.HiddenTools[0] != "pdf" {
+		t.Fatalf("%+v", file)
+	}
+}
+
 func TestLoadMissing(t *testing.T) {
 	_, err := Load(t.TempDir())
 	if !errors.Is(err, os.ErrNotExist) {

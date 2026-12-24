@@ -20,12 +20,10 @@ type App struct {
 	Theme string
 	// ConfigDir is MyGo's user data directory. Empty skips saving.
 	ConfigDir string
-	// Recent is the tool ids opened most recently, newest first.
-	Recent []string
-	// Favorites is the tool ids the user pinned, in the order they were added.
-	Favorites []string
-	// Selection is the sidebar choice: a tool id, a recent or favorite
-	// shortcut, NavSettings, or NavAbout.
+	// ToolPrefs is every catalog tool in sidebar order, with whether the
+	// sidebar lists it.
+	ToolPrefs []ToolPref
+	// Selection is the sidebar choice: a tool id, NavSettings, or NavAbout.
 	Selection string
 	// Status, Error and Elapsed are the status bar: execution state, the
 	// latest error, and how long the last operation took.
@@ -68,6 +66,7 @@ func New() *App {
 		Hotkey:      HotkeyDefault,
 	}
 	a.SetTheme(ThemeDark)
+	a.initToolPrefs()
 	a.Translate.ApplyDefaults()
 	a.Tunnel.ApplyDefaults()
 	a.Gold.Currency = GoldCurrencyCNY

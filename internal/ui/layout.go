@@ -1,9 +1,6 @@
 package ui
 
 import (
-	"slices"
-	"strings"
-
 	"devbox/internal/model"
 
 	myui "github.com/egoist/mygo/ui"
@@ -14,7 +11,7 @@ func Layout(a *model.App, editors *Editors, c *myui.Context) {
 	t := c.Theme()
 	myui.Column(c).Fill().Children(func() {
 		myui.Row(c).Grow(1).MinHeight(0).AlignItems(myui.Stretch).Children(func() {
-			sidebar(a, c)
+			sidebar(a, editors, c)
 			myui.Divider(c)
 			workspace(a, editors, c, t)
 		})
@@ -38,22 +35,16 @@ func syncNavigation(a *model.App) {
 		}
 		return
 	}
-	if _, ok := model.Lookup(model.ToolOf(a.Selection)); !ok {
+	if _, ok := model.Lookup(a.Selection); !ok {
 		a.Selection = a.CurrentTool
 	}
-	id := model.ToolOf(a.Selection)
-	if !shortcutListed(a, a.Selection) {
-		a.Selection = id
-	}
+	id := a.Selection
 	if a.CurrentTool == id && a.ShownTool == id {
 		return
 	}
 	a.CurrentTool = id
 	a.ShownTool = id
 	clearStatus(a)
-	if a.Remember(id) {
-		persist(a)
-	}
 }
 
 func clearStatus(a *model.App) {
@@ -66,20 +57,6 @@ func clearStatus(a *model.App) {
 // CurrentTool alone.
 func isAppPage(selection string) bool {
 	return selection == model.NavSettings || selection == model.NavAbout
-}
-
-// shortcutListed reports whether a recent or favorite sidebar id is still
-// in that list. Catalog ids and app pages stay listed.
-func shortcutListed(a *model.App, selection string) bool {
-	id := model.ToolOf(selection)
-	switch {
-	case strings.HasPrefix(selection, model.RecentPrefix):
-		return slices.Contains(a.Recent, id)
-	case strings.HasPrefix(selection, model.FavoritePrefix):
-		return slices.Contains(a.Favorites, id)
-	default:
-		return true
-	}
 }
 
 func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
@@ -115,24 +92,9 @@ func workspace(a *model.App, editors *Editors, c *myui.Context, t *myui.Theme) {
 		summary = tool.Summary
 	}
 	myui.Column(c).Grow(1).MinWidth(0).Background(t.Background).Children(func() {
-		myui.Row(c).Shrink(0).Padding(18, 24, 12).Gap(12).AlignItems(myui.Center).Children(func() {
-			myui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-				pageTitle(c, toolIcon(a.CurrentTool), title)
-				myui.Text(c, summary).TextColor(t.TextMuted).MinWidth(0)
-			})
-			if _, ok := model.Lookup(a.CurrentTool); ok {
-				label := "收藏"
-				icon := lucide("star")
-				if a.IsFavorite(a.CurrentTool) {
-					label = "取消收藏"
-					icon = lucide("star-off")
-				}
-				if actionButton(c, icon, label).Shrink(0).Clicked() {
-					if a.ToggleFavorite(a.CurrentTool) {
-						persist(a)
-					}
-				}
-			}
+		myui.Column(c).Shrink(0).Padding(18, 24, 12).Gap(4).MinWidth(0).Children(func() {
+			pageTitle(c, toolIcon(a.CurrentTool), title)
+			myui.Text(c, summary).TextColor(t.TextMuted).MinWidth(0)
 		})
 		myui.Divider(c)
 		switch a.CurrentTool {

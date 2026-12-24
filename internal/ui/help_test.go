@@ -41,9 +41,7 @@ func TestHotkeyHelpHintIncludesAutoCopy(t *testing.T) {
 	if _, ok := tt.Find("自动复制说明"); ok {
 		t.Fatalf("auto-copy help still separate: %q", tt.Texts())
 	}
-	if err := tt.Click("新增"); err != nil {
-		t.Fatal(err)
-	}
+	clickLabel(t, tt, "新增")
 	tt.Frame()
 	if _, ok := tt.Find("自动复制说明"); ok {
 		t.Fatalf("auto-copy help still separate: %q", tt.Texts())
